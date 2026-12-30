@@ -2,7 +2,7 @@
 
 **Chapter 1: The Breaking Seal.** A turn-based, pixel-art ninja RPG you play in your browser.
 
-### [▶ Play it here](https://YOUR-USERNAME.github.io/sealbreaker/)
+### [▶ Play it here](https://muhdsyahirk.github.io/sealbreaker/)
 
 ![Sealbreaker title screen](screenshots/title.jpg)
 
@@ -16,10 +16,10 @@ Something sleeps beneath the Moonwell Shrine. Every year, the seal that holds it
 
 You're a fresh academy student with two elements, a sensei, a rival and a lot to prove. Train, form a squad, tame wild creatures and climb your way to the **Adept Exam**. Along the way, find out who is breaking the seal, and why.
 
-| | |
-|:-:|:-:|
-| ![A story scene at the training grounds](screenshots/story.jpg) | ![The village at night](screenshots/village.jpg) |
-| ![Choosing a jutsu in battle](screenshots/battle.jpg) | ![Flame Fan hitting every enemy](screenshots/jutsu.jpg) |
+|                                                                 |                                                         |
+| :-------------------------------------------------------------: | :-----------------------------------------------------: |
+| ![A story scene at the training grounds](screenshots/story.jpg) |    ![The village at night](screenshots/village.jpg)     |
+|      ![Choosing a jutsu in battle](screenshots/battle.jpg)      | ![Flame Fan hitting every enemy](screenshots/jutsu.jpg) |
 
 ## Features
 
@@ -38,14 +38,15 @@ You're a fresh academy student with two elements, a sensei, a rival and a lot to
 
 Everything works with the mouse. In battle you can also use the keyboard:
 
-| Key | Action |
-|---|---|
-| `1` – `8` | Use the jutsu in that slot |
-| `A` | Strike |
-| `Esc` | Go back (when picking a target) |
-| `Space` / `Enter` | Next line of dialogue |
+| Key               | Action                          |
+| ----------------- | ------------------------------- |
+| `1` – `8`         | Use the jutsu in that slot      |
+| `A`               | Strike                          |
+| `Esc`             | Go back (when picking a target) |
+| `Space` / `Enter` | Next line of dialogue           |
 
 **Tips**
+
 - Hit enemies with the element they're weak to for **×1.5 damage**. Hitting a resistant one only does ×0.75.
 - Stuck on a story fight? Play a few region missions first, buy a better weapon at the Smithy, or try a different squad.
 - Taming works best when the creature is under 60% HP, and even better if it's stunned.
@@ -97,4 +98,4 @@ screenshots/        images for this README
 
 - Made with [Claude](https://claude.ai) as a love letter to the Flash-era browser ninja RPGs of the early 2010s.
 - Fonts: [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans) and [DotGothic16](https://fonts.google.com/specimen/DotGothic16) from Google Fonts (SIL Open Font License).
-- All characters, story, art and music are original.
+- All characters, story, art and music are made by me and Claude.
