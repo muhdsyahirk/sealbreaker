@@ -38,14 +38,115 @@
   SB.loadLocal = () => { if (!ls) return null; try { const j = ls.getItem(KEY); return j ? JSON.parse(j) : null; } catch (e) { return null; } };
   SB.wipeSave = () => { if (ls) try { ls.removeItem(KEY); } catch (e) { } SB.cloud.queue(null, Date.now()); SB.state = null; };
   SB.exportCode = () => btoa(unescape(encodeURIComponent(JSON.stringify(SB.state))));
-  SB.importCode = code => { const st = JSON.parse(decodeURIComponent(escape(atob(code.trim())))); if (!st || !st.name || !st.look) throw new Error('bad'); return SB.migrate(st); };
-  SB.migrate = st => {
-    const base = SB.newState(st.name, st.look);
-    for (const k in base) if (st[k] === undefined) st[k] = base[k];
-    st.settings = Object.assign(base.settings, st.settings || {});
-    st.quest = Object.assign(base.quest, st.quest || {});
-    st.story = Object.assign(base.story, st.story || {}); st.story.flags = st.story.flags || {};
-    st.items = st.items || {};
+  SB.importCode = code => {
+    code = String(code).trim();
+    if (!code || code.length > 300000) throw new Error('bad');
+    const st = JSON.parse(decodeURIComponent(escape(atob(code))));
+    if (!st || typeof st !== 'object' || !st.name || !st.look) throw new Error('bad');
+    return SB.migrate(st);
+  };
+
+  // Every save that gets loaded (local, save code, cloud, hot reload) is rebuilt here from scratch.
+  // Only known fields survive: ids must exist in the game data, numbers must be real numbers in range,
+  // and free text (names) is trimmed. So a hand-made save code can't sneak markup or junk into the game.
+  const own = obj => k => typeof k === 'string' && Object.prototype.hasOwnProperty.call(obj, k);
+  const num = (v, def, lo, hi, int = true) => { let n = typeof v === 'number' ? v : def; if (!Number.isFinite(n)) n = def; if (int) n = Math.floor(n); return Math.min(hi, Math.max(lo, n)); };
+  const text = (v, max) => typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, max) : '';
+  const pick = (v, ok, def) => ok(v) ? v : def;
+  const list = (arr, ok, max) => Array.isArray(arr) ? [...new Set(arr.filter(ok))].slice(0, max) : [];
+  const SAFE_ID = /^[a-z][a-z0-9_]{0,39}$/;
+  const safeId = k => typeof k === 'string' && SAFE_ID.test(k);
+  const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+
+  function cleanLook(raw) {
+    const G = SB.gfx, L = obj(raw), c = obj(L.cloth), cloth = own(G.CLOTH);
+    return {
+      style: L.style === 1 ? 1 : 0,
+      skin: num(L.skin, 1, 0, G.SKINS.length - 1),
+      hair: pick(L.hair, own(G.HAIR), 'spiky'),
+      hairColor: pick(L.hairColor, own(G.HAIRS), 'black'),
+      eyes: pick(L.eyes, own(G.EYES), 'brown'),
+      cloth: { main: pick(c.main, cloth, 'navy'), pants: pick(c.pants, cloth, 'black'), sash: pick(c.sash, cloth, 'crimson') },
+      band: L.band === true,
+      bandColor: pick(L.bandColor, cloth, 'navy'),
+    };
+  }
+
+  SB.migrate = raw => {
+    if (!raw || typeof raw !== 'object') throw new Error('bad save');
+    const base = SB.newState('Ninja', null), st = SB.newState('Ninja', null);
+    st.name = text(raw.name, 12) || 'Ninja';
+    st.look = cleanLook(raw.look);
+    st.savedAt = num(raw.savedAt, Date.now(), 0, 1e15);
+    st.playTime = num(raw.playTime, 0, 0, 1e12, false);
+    st.chapter = num(raw.chapter, 1, 1, 99);
+    st.level = num(raw.level, 1, 1, 100);
+    st.xp = num(raw.xp, 0, 0, 1e9);
+    st.gold = num(raw.gold, base.gold, 0, 1e9);
+
+    st.elements = list(raw.elements, e => D.EL_ORDER.includes(e), 5);
+    st.learned = list(raw.learned, own(D.JUTSU), 500);
+    st.loadout = list(raw.loadout, own(D.JUTSU), 8);
+    st.talents = list(raw.talents, own(D.TALENTS), 20);
+    st.talentEq = list(raw.talentEq, t => st.talents.includes(t), 2);
+
+    st.weapons = list(raw.weapons, own(D.WEAPONS), 500);
+    if (!st.weapons.includes('training_kunai')) st.weapons.unshift('training_kunai');
+    st.weapon = pick(raw.weapon, w => st.weapons.includes(w), 'training_kunai');
+
+    st.owned = list(raw.owned, own(D.COSMETICS), 500);
+    const cos = obj(raw.cos);
+    for (const slot of ['outfit', 'back', 'acc']) {
+      const def = base.cos[slot];
+      if (!st.owned.includes(def)) st.owned.push(def);
+      st.cos[slot] = pick(cos[slot], id => st.owned.includes(id) && D.COSMETICS[id].slot === slot, def);
+    }
+
+    const items = obj(raw.items);
+    st.items = {};
+    for (const k of Object.keys(D.ITEMS)) if (own(items)(k)) st.items[k] = num(items[k], 0, 0, 99999);
+
+    const uids = new Set(), uidMap = {};
+    st.pets = (Array.isArray(raw.pets) ? raw.pets : []).filter(p => p && typeof p === 'object' && own(D.PETS)(p.id)).slice(0, 300).map(p => {
+      let uid = typeof p.uid === 'string' && /^[a-z0-9]{1,16}$/.test(p.uid) ? p.uid : SB.uid();
+      while (uids.has(uid)) uid = SB.uid();
+      uids.add(uid); if (typeof p.uid === 'string' && !uidMap[p.uid]) uidMap[p.uid] = uid;
+      return { uid, id: p.id, level: num(p.level, 1, 1, 100), xp: num(p.xp, 0, 0, 1e9), nick: text(p.nick, 14) || D.PETS[p.id].name };
+    });
+    st.petActive = raw.petActive == null ? null : (uidMap[raw.petActive] || (st.pets[0] ? st.pets[0].uid : null));
+
+    st.allies = list(raw.allies, own(D.ALLIES), 20);
+    st.team = list(raw.team, a => st.allies.includes(a), 2);
+
+    const story = obj(raw.story), flags = obj(story.flags);
+    st.story = { done: list(story.done, safeId, 1000), flags: {} };
+    for (const k of Object.keys(flags)) {
+      const v = flags[k];
+      if (safeId(k) && (typeof v === 'boolean' || v === null || (typeof v === 'number' && Number.isFinite(v)) || safeId(v))) st.story.flags[k] = v;
+    }
+    st.quest = { scrolls: num(obj(raw.quest).scrolls, 0, 0, 99) };
+
+    const isRank = r => D.RANKS.some(x => x.id === r);
+    st.badges = list(raw.badges, isRank, 20);
+    st.rank = pick(raw.rank, isRank, 'initiate');
+
+    const board = obj(raw.board);
+    st.board = {};
+    for (const region of Object.keys(D.MISSIONS)) {
+      const b = board[region], n = D.MISSIONS[region].length;
+      if (Array.isArray(b) && b.length === 4 && b.every(i => Number.isInteger(i) && i >= 0 && i < n) && new Set(b).size === 4) st.board[region] = b.slice();
+    }
+    st.notices = (Array.isArray(raw.notices) ? raw.notices : []).filter(n => n && n.t === 'jutsu' && own(D.JUTSU)(n.id)).slice(0, 200).map(n => ({ t: 'jutsu', id: n.id }));
+
+    const stats = obj(raw.stats);
+    for (const k of Object.keys(base.stats)) st.stats[k] = num(stats[k], 0, 0, 1e9);
+    const set = obj(raw.settings);
+    st.settings = {
+      music: num(set.music, base.settings.music, 0, 1, false),
+      sfx: num(set.sfx, base.settings.sfx, 0, 1, false),
+      speed: num(set.speed, 1, 1, 3),
+      autoAllies: typeof set.autoAllies === 'boolean' ? set.autoAllies : true,
+    };
     return st;
   };
 

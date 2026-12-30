@@ -33,7 +33,7 @@
       q('load').onclick = () => loadCodeModal();
       if (SB.cloudNewer) {
         const c = SB.cloudNewer;
-        SB.ui.querySelector('.title-menu').prepend(SB.h(`<button class="btn green" data-a="cloud">Load cloud save (${SB.esc(c.name)}, Lv ${c.level})</button>`));
+        SB.ui.querySelector('.title-menu').prepend(SB.h(`<button class="btn green" data-a="cloud">Load cloud save (${SB.esc(c.name)}, Lv ${c.level | 0})</button>`));
         q('cloud').onclick = () => { SB.state = SB.migrate(c); SB.cloudNewer = null; SB.cloud.release(); SB.save(); SB.go(Village); };
       }
     },
@@ -149,7 +149,7 @@
         <div class="hud">
           <div class="me panel">${portraitImg(SB.playerLook(), 52, 'me' + JSON.stringify(SB.playerLook()))}
             <div class="col" style="gap:3px;min-width:200px"><div class="row" style="justify-content:space-between"><span class="lv">${SB.esc(st.name)}</span><span class="tag gold-t">${D.RANKS.find(r => r.id === st.rank).name}</span></div>
-            <div class="row small-t" style="gap:10px"><b>Lv ${st.level}</b>${st.elements.map(e => `<span class="el-${e}">${D.ELEMENTS[e].name}</span>`).join(' ')}</div>
+            <div class="row small-t" style="gap:10px"><b>Lv ${st.level | 0}</b>${st.elements.map(e => `<span class="el-${e}">${D.ELEMENTS[e].name}</span>`).join(' ')}</div>
             <div class="bar xp" title="XP"><i style="width:${xpPct}%"></i><b>${st.level >= D.LEVEL_CAP ? 'MAX (Ch.1)' : SB.fmt(st.xp) + ' / ' + SB.fmt(D.xpNeeded(st.level))}</b></div></div></div>
           <div class="gold panel">${coin(st.gold)}</div>
           <div class="grow"></div>
@@ -272,7 +272,7 @@
             ${own ? '<span class="el-wind small-t">Owned</span>' : lvOk ? `<button class="btn small gold" data-w="${id}" ${st.gold < w.price ? 'disabled' : ''}>${SB.fmt(w.price)}</button>` : `<span class="small-t muted">Lv ${w.lvl}</span>`}</div>`;
         }).join('') : items.map(([id, it]) => {
           const lvOk = !it.lvl || st.level >= it.lvl;
-          return `<div class="card row ${lvOk ? '' : 'lock'}">${G.iconImg(it.icon, 4)}<div class="grow"><b>${it.name}</b> <span class="small-t muted">×${st.items[id] || 0}</span><div class="small-t muted">${it.desc}</div></div>
+          return `<div class="card row ${lvOk ? '' : 'lock'}">${G.iconImg(it.icon, 4)}<div class="grow"><b>${it.name}</b> <span class="small-t muted">×${st.items[id] | 0}</span><div class="small-t muted">${it.desc}</div></div>
             ${lvOk ? `<div class="col" style="gap:3px"><button class="btn tiny gold" data-i="${id}" data-n="1" ${st.gold < it.price ? 'disabled' : ''}>${SB.fmt(it.price)}</button><button class="btn tiny" data-i="${id}" data-n="5" ${st.gold < it.price * 5 ? 'disabled' : ''}>×5 ${SB.fmt(it.price * 5)}</button></div>` : `<span class="small-t muted">Lv ${it.lvl}</span>`}</div>`;
         }).join('')}</div></div>`);
       m.body.appendChild(body);
@@ -343,13 +343,13 @@
           return `<div class="card ${act ? 'hl' : ''}"><div class="row" style="align-items:flex-start">
             <div class="sprite-box" style="width:72px;height:72px">${petImg(p.id, 3)}</div>
             <div class="grow col" style="gap:2px"><div class="row"><b class="grow">${SB.esc(p.nick)}</b><span class="small-t r-${P.rarity}">${P.rarity}</span></div>
-              <div class="small-t">${P.name} · Lv ${p.level} · ${elTag(P.el)}</div>
+              <div class="small-t">${P.name} · Lv ${p.level | 0} · ${elTag(P.el)}</div>
               <div class="bar pet" style="height:8px"><i style="width:${p.xp / D.petXpNeeded(p.level) * 100}%"></i></div>
               <div class="small-t muted">HP ${s.hp} · Pow ${s.pow} · Def ${s.def} · Agi ${s.agi}</div>
               <div class="small-t">${P.moves.map(mv => `<span class="${p.level >= mv.lvl ? '' : 'dim'}">${mv.name}${p.level >= mv.lvl ? '' : ' (Lv ' + mv.lvl + ')'}</span>`).join(' · ')}</div>
               ${P.gold ? `<div class="small-t gold-t">+${P.gold * 100}% gold from battles</div>` : ''}
             </div></div>
-            <div class="row" style="justify-content:flex-end;margin-top:6px"><button class="btn tiny" data-r="${p.uid}">Rename</button>${act ? '<span class="el-wind small-t">★ Active</span>' : `<button class="btn tiny gold" data-a="${p.uid}">Set active</button>`}</div></div>`;
+            <div class="row" style="justify-content:flex-end;margin-top:6px"><button class="btn tiny" data-r="${SB.esc(p.uid)}">Rename</button>${act ? '<span class="el-wind small-t">★ Active</span>' : `<button class="btn tiny gold" data-a="${SB.esc(p.uid)}">Set active</button>`}</div></div>`;
         }).join('') : '<div class="muted">No pets yet. Tame wild creatures in battle!</div>'}
         ${all.filter(id => !seen.has(id)).map(id => `<div class="card lock row"><div class="sprite-box" style="width:72px;height:72px;filter:brightness(0) invert(1) opacity(.22)">${petImg(id, 3)}</div><div><b>???</b><div class="small-t muted">${D.PETS[id].rarity} · ${Object.entries(D.REGIONS).filter(([, r]) => r.wild.some(([e]) => D.ENEMIES[e].tame === id)).map(([, r]) => r.name).join(', ') || 'Anywhere… rarely'}</div></div></div>`).join('')}
         </div></div>`);
@@ -377,12 +377,12 @@
       let inner = '';
       if (tab === 'status') {
         inner = `<div class="grid2" style="gap:14px"><div class="col" style="align-items:center"><div class="sprite-box" style="width:220px;height:220px">${humanImg(look, 6, 'big' + JSON.stringify(look))}</div>
-          <div class="row">${st.elements.map(e => `${G.iconImg(e, 3)}`).join('')}</div><div class="muted small-t">${D.RANKS.find(r => r.id === st.rank).name} · Lv ${st.level}</div></div>
+          <div class="row">${st.elements.map(e => `${G.iconImg(e, 3)}`).join('')}</div><div class="muted small-t">${D.RANKS.find(r => r.id === st.rank).name} · Lv ${st.level | 0}</div></div>
           <div class="col" style="gap:2px">
             ${[['Max HP', ps.hp], ['Max Chakra', ps.cp], ['Power', ps.pow], ['Defense', ps.def], ['Agility', ps.agi], ['Crit chance', Math.round(ps.crit * 100) + '%'], ['Evasion', Math.round(ps.evade * 100) + '%'], ['Weapon damage', '+' + ps.wdmg]].map(([k, v]) => `<div class="stat"><span>${k}</span><b>${v}</b></div>`).join('')}
             <div style="margin-top:8px" class="col small-t">${st.elements.map(e => `<div><b class="el-${e}">${D.ELEMENTS[e].name}</b>: ${D.ELEMENTS[e].ptext}</div>`).join('')}
             ${st.talentEq.map(t => `<div><b class="el-${t}">${D.TALENTS[t].name}</b>: ${D.TALENTS[t].ptext}</div>`).join('')}</div>
-            <div class="muted small-t" style="margin-top:8px">Battles won: ${st.stats.wins} · Jutsu cast: ${st.stats.jutsu} · Pets tamed: ${st.stats.tamed}</div></div></div>`;
+            <div class="muted small-t" style="margin-top:8px">Battles won: ${st.stats.wins | 0} · Jutsu cast: ${st.stats.jutsu | 0} · Pets tamed: ${st.stats.tamed | 0}</div></div></div>`;
       } else if (tab === 'jutsu') {
         const learned = st.learned.filter(id => D.JUTSU[id]);
         inner = `<div class="muted small-t">Equipped jutsu appear in battle (max 8). Click to equip or unequip. Talent jutsu are added automatically.</div>
@@ -471,13 +471,13 @@
   function bagMenu() {
     const st = SB.state;
     const ids = Object.keys(st.items).filter(k => st.items[k] > 0 && D.ITEMS[k]);
-    SB.openModal('Bag', `<div class="grid2">${ids.length ? ids.map(k => `<div class="card row">${G.iconImg(D.ITEMS[k].icon, 4)}<div class="grow"><b>${D.ITEMS[k].name}</b> <span class="gold-t">×${st.items[k]}</span><div class="small-t muted">${D.ITEMS[k].desc}</div></div></div>`).join('') : '<div class="muted">Your bag is empty.</div>'}</div>`, { cls: '' });
+    SB.openModal('Bag', `<div class="grid2">${ids.length ? ids.map(k => `<div class="card row">${G.iconImg(D.ITEMS[k].icon, 4)}<div class="grow"><b>${D.ITEMS[k].name}</b> <span class="gold-t">×${st.items[k] | 0}</span><div class="small-t muted">${D.ITEMS[k].desc}</div></div></div>`).join('') : '<div class="muted">Your bag is empty.</div>'}</div>`, { cls: '' });
   }
   function settingsMenu() {
     const st = SB.state, s = st.settings;
     const m = SB.openModal('Settings', `<div class="col" style="gap:12px">
-      <label class="row"><span style="width:140px">Music</span><input type="range" id="set-music" min="0" max="1" step="0.05" value="${s.music}"></label>
-      <label class="row"><span style="width:140px">Sound effects</span><input type="range" id="set-sfx" min="0" max="1" step="0.05" value="${s.sfx}"></label>
+      <label class="row"><span style="width:140px">Music</span><input type="range" id="set-music" min="0" max="1" step="0.05" value="${+s.music || 0}"></label>
+      <label class="row"><span style="width:140px">Sound effects</span><input type="range" id="set-sfx" min="0" max="1" step="0.05" value="${+s.sfx || 0}"></label>
       <div class="row"><span style="width:140px">Battle speed</span>${[1, 2, 3].map(v => `<button class="btn small ${s.speed === v ? 'sel' : ''}" data-sp="${v}">${v}x</button>`).join('')}</div>
       <div class="row"><span style="width:140px">Allies in battle</span><button class="btn small ${s.autoAllies ? 'sel' : ''}" data-al="1">Auto</button><button class="btn small ${!s.autoAllies ? 'sel' : ''}" data-al="0">Manual</button></div>
       <div class="card col" style="gap:6px"><b>Save</b><div class="small-t muted">Your progress saves automatically in this browser${SB.cloud.on ? ' and to your account' : ''}. Copy a save code as a backup, or to move your ninja to another device.</div>
@@ -511,7 +511,7 @@
         .concat(Object.entries(D.REGIONS).map(([id, r]) => { const un = SB.regionUnlocked(id); return `<div class="map-pin ${un ? '' : 'lock'}" data-r="${id}" style="left:${r.pos[0] * 2}px;top:${r.pos[1] * 2}px"><div class="dot"></div><div class="lbl">${un ? r.name : '???'}</div><div class="lr">${un ? `Lv ${r.lv[0]}–${r.lv[1]}` : 'Locked'}</div></div>`; }));
       const ui = SB.h(`<div style="position:absolute;inset:0">${pins.join('')}
         <div class="panel" style="position:absolute;left:14px;top:14px;padding:6px 14px"><h3>World Map</h3><div class="small-t muted">Choose where to go.</div></div>
-        <div class="gold panel" style="position:absolute;right:14px;top:14px;padding:6px 14px;font:700 18px 'Pixelify Sans'">${coin(SB.state.gold)} · Lv ${SB.state.level}</div></div>`);
+        <div class="gold panel" style="position:absolute;right:14px;top:14px;padding:6px 14px;font:700 18px 'Pixelify Sans'">${coin(SB.state.gold)} · Lv ${SB.state.level | 0}</div></div>`);
       SB.ui.appendChild(ui);
       ui.querySelector('[data-v]').onclick = () => SB.go(Village);
       ui.querySelectorAll('[data-r]').forEach(p => p.onclick = () => {

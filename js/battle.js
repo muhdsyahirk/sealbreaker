@@ -362,7 +362,7 @@
       const items = Object.keys(SB.state.items).filter(k => D.ITEMS[k] && D.ITEMS[k].battle && SB.state.items[k] > 0);
       this.back = () => this.mainMenu(u);
       this.el.hint.innerHTML = 'Use an item. (Esc to go back)';
-      this.el.acts.innerHTML = `<div class="bmain"><div class="jgrid scroll">${items.map(k => `<button class="jbtn" data-k="${k}"><span>${G.iconImg(D.ITEMS[k].icon, 2)} ${D.ITEMS[k].name} ×${SB.state.items[k]}</span><small>${D.ITEMS[k].desc}</small></button>`).join('')}</div>
+      this.el.acts.innerHTML = `<div class="bmain"><div class="jgrid scroll">${items.map(k => `<button class="jbtn" data-k="${k}"><span>${G.iconImg(D.ITEMS[k].icon, 2)} ${D.ITEMS[k].name} ×${SB.state.items[k] | 0}</span><small>${D.ITEMS[k].desc}</small></button>`).join('')}</div>
         <div class="b-acts"><button class="btn red" data-b="1">Back</button></div></div>`;
       this.el.acts.querySelector('[data-b]').onclick = () => this.mainMenu(u);
       this.el.acts.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
@@ -380,7 +380,7 @@
       if (charms.length === 1) return go(charms[0]);
       this.back = () => this.mainMenu(u);
       this.el.hint.innerHTML = 'Which charm?';
-      this.el.acts.innerHTML = `<div class="row" style="gap:8px">${charms.map(c => `<button class="btn" data-c="${c}">${G.iconImg(D.ITEMS[c].icon, 2)} ${D.ITEMS[c].name} ×${SB.state.items[c]}</button>`).join('')}<button class="btn red" data-b="1">Back</button></div>`;
+      this.el.acts.innerHTML = `<div class="row" style="gap:8px">${charms.map(c => `<button class="btn" data-c="${c}">${G.iconImg(D.ITEMS[c].icon, 2)} ${D.ITEMS[c].name} ×${SB.state.items[c] | 0}</button>`).join('')}<button class="btn red" data-b="1">Back</button></div>`;
       this.el.acts.querySelectorAll('[data-c]').forEach(b => b.onclick = () => go(b.dataset.c));
       this.el.acts.querySelector('[data-b]').onclick = () => this.mainMenu(u);
     }
@@ -857,12 +857,12 @@
       const pet = st.pets.find(p => p.uid === st.petActive);
       const body = `<div class="col" style="gap:10px">
         <div class="row" style="gap:24px;font:700 22px 'Pixelify Sans'"><span>+${SB.fmt(res.xp)} XP</span><span class="gold-t"><span class="coin"></span> +${SB.fmt(res.gold)}</span></div>
-        <div><div class="row" style="justify-content:space-between"><span>Lv ${st.level} ${SB.esc(st.name)}</span><span class="muted small-t">${st.level >= D.LEVEL_CAP ? 'Chapter 1 level cap' : `${SB.fmt(st.xp)} / ${SB.fmt(D.xpNeeded(st.level))} XP`}</span></div>
+        <div><div class="row" style="justify-content:space-between"><span>Lv ${st.level | 0} ${SB.esc(st.name)}</span><span class="muted small-t">${st.level >= D.LEVEL_CAP ? 'Chapter 1 level cap' : `${SB.fmt(st.xp)} / ${SB.fmt(D.xpNeeded(st.level))} XP`}</span></div>
         <div class="bar xp" style="height:12px"><i style="width:${st.level >= D.LEVEL_CAP ? 100 : st.xp / D.xpNeeded(st.level) * 100}%"></i></div></div>
-        ${pet ? `<div class="muted small-t">${SB.esc(pet.nick)} is Lv ${pet.level}${res.petUp ? ` <b class="el-wind">(level up!)</b>` : ''}</div>` : ''}
-        ${res.levels.length ? `<div class="lvup"><div class="big">LEVEL UP! Lv ${st.level}</div></div>` : ''}
+        ${pet ? `<div class="muted small-t">${SB.esc(pet.nick)} is Lv ${pet.level | 0}${res.petUp ? ` <b class="el-wind">(level up!)</b>` : ''}</div>` : ''}
+        ${res.levels.length ? `<div class="lvup"><div class="big">LEVEL UP! Lv ${st.level | 0}</div></div>` : ''}
         ${res.jutsu.length ? `<div class="card hl">New jutsu available at the Academy: ${res.jutsu.map(j => `<b class="el-${j.el}">${j.name}</b>`).join(', ')}</div>` : ''}
-        ${res.newPets ? res.newPets.map(p => `<div class="card hl"><b class="gold-t">New pet!</b> ${D.PETS[p.id].name} joined you (Lv ${p.level}). Visit the Pet Den to set your active pet.</div>`).join('') : ''}
+        ${res.newPets ? res.newPets.map(p => `<div class="card hl"><b class="gold-t">New pet!</b> ${D.PETS[p.id].name} joined you (Lv ${p.level | 0}). Visit the Pet Den to set your active pet.</div>`).join('') : ''}
         ${res.drops.length ? `<div><div class="muted small-t">Loot</div><div class="col" style="gap:3px">${res.drops.map(d => `<div>${dropName(d)}</div>`).join('')}</div></div>` : ''}
         <div class="row" style="justify-content:flex-end"><button class="btn gold ok">Continue</button></div></div>`;
       if (res.levels.length) SB.audio.sfx('levelup');
