@@ -1,0 +1,17 @@
+# Private files: kept on this computer, never uploaded to GitHub
+
+# Design notes from planning the game
+DESIGN.md
+
+# Testing tools (auto-play bot, sprite and background viewers)
+dev/
+
+# Claude Code's settings for this project
+.claude/
+CLAUDE.md
+
+# Windows and editor clutter
+Thumbs.db
+desktop.ini
+.vscode/
+*.log
