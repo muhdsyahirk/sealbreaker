@@ -7,7 +7,10 @@
   const PSLOT = { player: [142, 172], a0: [72, 138], a1: [88, 193], pet: [200, 192], g0: [34, 166] };
   const ESLOTS = [[350, 180], [410, 148], [414, 192], [302, 150], [300, 194], [456, 172]];
   const BOSS_SLOT = [398, 192], BOSS_ADDS = [[300, 150], [302, 194], [458, 128], [456, 198]];
-  const sp = () => (SB.state && SB.state.settings.speed) || 1;
+  // co-op squad: host, friend, one AI ally, both pets
+  const CSLOT = { host: [150, 178], guest: [104, 146], ally: [70, 196], pet: [208, 198], gpet: [182, 144] };
+  const TURN_MS = 60000; // co-op turn timer: after this, AI plays the turn
+  const sp = () => SB.coopSpeed || (SB.state && SB.state.settings.speed) || 1; // in co-op the host's speed rules both screens
   const T = ms => ms / sp();
   const wait = ms => SB.wait(T(ms));
 
@@ -332,7 +335,28 @@
       Object.assign(u, { pow: s.pow, def: s.def, agi: s.agi, crit: s.crit, evade: s.evade, wdmg: s.wdmg || 0, boost: s.boost || {}, cpRegen: s.cpRegen || 0, wfx: s.wfx || null });
       return u;
     }
+    buildCoopParty() {
+      const st = SB.state, gs = SB.coop.guestState;
+      const pl = this.mk({ side: 'P', kind: 'player', id: 'player', name: st.name, el: st.elements[0] || 'none', level: st.level, stats: SB.playerStats(st),
+        skills: st.loadout.concat(st.talentEq.flatMap(t => D.TALENTS[t].jutsu)), img: G.human(SB.playerLook(st)), scale: 2, flip: false, look: SB.playerLook(st), slot: CSLOT.host });
+      this.units.push(pl); this.player = pl;
+      // your friend's ninja, rebuilt from their (already checked) profile; they control it from their own computer
+      const gl = SB.playerLook(gs);
+      this.units.push(this.mk({ side: 'P', kind: 'player', id: 'guest', remote: true, owner: 'guest', name: gs.name, el: gs.elements[0] || 'none', level: gs.level, stats: SB.playerStats(gs),
+        skills: gs.loadout.concat(gs.talentEq.flatMap(t => D.TALENTS[t].jutsu)), img: G.human(gl), scale: 2, flip: false, look: gl, slot: CSLOT.guest }));
+      const aid = st.team[0];
+      if (aid) {
+        const a = D.ALLIES[aid];
+        this.units.push(this.mk({ side: 'P', kind: 'ally', id: aid, name: a.name, el: a.el, level: st.level, stats: SB.allyStats(aid, st.level), skills: SB.allySkills(aid, st.level), ai: a.ai,
+          img: G.human(a.look), scale: 2, flip: false, look: a.look, slot: CSLOT.ally }));
+      }
+      const petUnit = (pet, extra) => { const P = D.PETS[pet.id]; return this.mk(Object.assign({ side: 'P', kind: 'pet', id: pet.id, pet, name: pet.nick || P.name, el: P.el, level: pet.level, stats: SB.petStats(pet), skills: SB.petMoves(pet), img: G.creature(P.sp), scale: 2, flip: true }, extra)); };
+      const hp = st.pets.find(p => p.uid === st.petActive); if (hp) this.units.push(petUnit(hp, { slot: CSLOT.pet }));
+      const gp = gs.pets.find(p => p.uid === gs.petActive); if (gp) this.units.push(petUnit(gp, { slot: CSLOT.gpet, remote: true, owner: 'guest' }));
+      this.party().forEach(u => { u.x = u.slot[0]; u.y = u.slot[1]; });
+    }
     buildParty() {
+      if (this.cfg.coop) return this.buildCoopParty();
       const st = SB.state, cfg = this.cfg;
       const carry = cfg.carry || {};
       const pl = this.mk({ side: 'P', kind: 'player', id: 'player', name: st.name, el: st.elements[0] || 'none', level: st.level, stats: SB.playerStats(st),
@@ -375,6 +399,7 @@
     }
     spawn(def, lv, slot, entrance) {
       const stats = SB.enemyStats(def, lv);
+      if (this.cfg.coop) { stats.hp = Math.round(stats.hp * 1.3); stats.pow = Math.round(stats.pow * 1.05); } // 5 fighters: enemies toughen up
       const img = def.sprite.c ? G.creature(def.sprite.c) : G.human(def.sprite.h);
       const scale = def.scale || 2;
       const u = this.mk({ side: 'E', kind: 'enemy', id: def.id, edef: def, name: def.name, el: def.el, level: lv, stats, skills: def.skills.slice(), img, scale, flip: !def.sprite.c, slot,
@@ -393,7 +418,28 @@
       if (this.cfg.tameTutorial && def.tame) u.minHP = Math.ceil(stats.hp * 0.15);
       u.ct = (this.now || 0) + 100 / speedOf(u) * SB.rand(0.3, 1.0);
       if (entrance) { u.oy = -140; u.alpha = 0; SB.tween(u, { oy: 0, alpha: 1 }, T(420), 'back'); this.fx.burst(u.x, u.y - 10, ['#ffffff', '#c8c8d0', '#8a8a9a'], 18, 1.2, 600, 0, 3); }
-      this.units.push(u); return u;
+      this.units.push(u);
+      if (this.started) this.cast({ t: 'spawn', d: this.desc(u), e: !!entrance, b: u === this.bossUnit, ren: this.units.filter(x => x.side === 'E' && x.letter).map(x => [x.uid, x.letter]) });
+      return u;
+    }
+    // ---------- co-op: tell the friend's screen what's happening ----------
+    cast(m) { if (this.cfg.coop && SB.coop) SB.coop.cast(m); }
+    desc(u) { // what the friend's screen needs to draw a fighter
+      const d = { uid: u.uid, side: u.side, kind: u.kind, id: u.id, name: u.name, el: u.el, lv: u.level, mhp: u.maxHP, hp: u.hp, mcp: u.maxCP, cp: u.cp, agi: u.agi,
+        st: u.st, ct: u.ct, dead: u.dead, x: u.x, y: u.y, sc: u.scale, fl: u.flip, ow: u.owner || 'host' };
+      if (u.kind === 'player') { const ps = u.owner === 'guest' ? SB.coop.guestState : SB.state; d.pr = { look: ps.look, cos: ps.cos, weapon: ps.weapon }; } // outfit ids, rebuilt and checked on the other side
+      if (u.boss) d.boss = true;
+      if (u.tame) d.tame = true;
+      return d;
+    }
+    snap() {
+      return { t: 'snap', a: this.active ? this.active.uid : null, us: this.units.map(u => {
+        const r = [u.uid, Math.ceil(u.hp), Math.floor(u.cp), u.dead ? 1 : 0, u.st.map(s => [s.t, s.turns, s.v || 0]), Math.round(u.ct * 100) / 100];
+        if (u.remote) r.push(u.cds); return r; }) };
+    }
+    fullState() {
+      return { t: 'bstart', title: this.cfg.title || 'Battle', bg: this.bgName, music: this.cfg.music || 'battle', canTame: this.cfg.canTame !== false, speed: sp(),
+        wave: this.wave, waves: this.waves.length, turn: this.turn, boss: this.bossUnit ? this.bossUnit.uid : null, active: this.active ? this.active.uid : null, units: this.units.map(u => this.desc(u)) };
     }
     // ---------- scene ----------
     enter() {
@@ -479,22 +525,46 @@
         <div class="b-tools" style="pointer-events:auto">
           <button class="btn tiny" data-t="auto">Auto: Off</button><button class="btn tiny" data-t="speed">Speed 1x</button><button class="btn tiny" data-t="allies">Allies: Auto</button><button class="btn tiny" data-t="pet">Pet: Auto</button></div>
         <div class="tgts" style="position:absolute;inset:0;pointer-events:none"></div>
+        <div class="b-timer" style="display:none"></div>
+        ${this.cfg.coop || this.cfg.coopGuest ? `<div class="b-emotes">${SB.coop.EMOTES.map((e, i) => `<button class="btn tiny" data-e="${i}">${e}</button>`).join('')}</div>` : ''}
         <div class="b-bottom" style="pointer-events:auto"><div class="b-party panel"></div><div class="b-actions panel"><div class="hint"></div><div class="acts"></div></div></div>
       </div>`);
       SB.ui.appendChild(ui); this.ui = ui;
       this.el = { tl: ui.querySelector('.tl'), log: ui.querySelector('.b-log'), wave: ui.querySelector('.wave'), party: ui.querySelector('.b-party'), hint: ui.querySelector('.hint'), acts: ui.querySelector('.acts'), tgts: ui.querySelector('.tgts'), boss: ui.querySelector('.b-boss') };
       const tb = ui.querySelector('.b-tools');
       tb.querySelector('[data-t=auto]').onclick = e => { this.auto = !this.auto; e.target.textContent = 'Auto: ' + (this.auto ? 'On' : 'Off'); e.target.classList.toggle('sel', this.auto); if (this.auto && this.pending) { const go = this.pending, u = this.pendingUnit; go(this.aiAct(u)); } }; // go() clears the menu itself
-      tb.querySelector('[data-t=speed]').onclick = e => { const s = SB.state.settings; s.speed = s.speed >= 3 ? 1 : s.speed + 1; e.target.textContent = 'Speed ' + s.speed + 'x'; };
+      tb.querySelector('[data-t=speed]').onclick = e => { const s = SB.state.settings; s.speed = s.speed >= 3 ? 1 : s.speed + 1; e.target.textContent = 'Speed ' + s.speed + 'x'; this.cast({ t: 'speed', v: s.speed }); };
       tb.querySelector('[data-t=allies]').onclick = e => { const s = SB.state.settings; s.autoAllies = !s.autoAllies; e.target.textContent = 'Allies: ' + (s.autoAllies ? 'Auto' : 'Manual'); };
       tb.querySelector('[data-t=speed]').textContent = 'Speed ' + SB.state.settings.speed + 'x';
       tb.querySelector('[data-t=allies]').textContent = 'Allies: ' + (SB.state.settings.autoAllies ? 'Auto' : 'Manual');
       tb.querySelector('[data-t=pet]').onclick = e => { const s = SB.state.settings; s.autoPet = s.autoPet === false; e.target.textContent = 'Pet: ' + (s.autoPet ? 'Auto' : 'Manual'); };
       tb.querySelector('[data-t=pet]').textContent = 'Pet: ' + (SB.state.settings.autoPet !== false ? 'Auto' : 'Manual');
       this.keyOff = SB.onKey(e => this.onKey(e));
+      ui.querySelectorAll('[data-e]').forEach(b => b.onclick = () => SB.coop.emote(+b.dataset.e));
     }
+    // co-op: show an emote as a speech bubble over that player's ninja
+    showEmote(owner, i) {
+      const u = this.units.find(x => x.side === 'P' && x.kind === 'player' && (x.owner || 'host') === owner);
+      const text = SB.coop.EMOTES[i]; if (!u || !text) return;
+      const m = metrics(u.img), top = u.y - (m.bot - m.top) * u.scale - 14;
+      const el = SB.h(`<div class="panel emote-bubble" style="left:${u.x * 2}px;top:${top * 2}px"></div>`);
+      el.textContent = text; this.ui.appendChild(el); SB.audio.sfx('select');
+      setTimeout(() => el.remove(), 2200);
+    }
+    startTimer(deadline, onEnd) {
+      this.stopTimer();
+      const el = this.ui.querySelector('.b-timer'); el.style.display = 'block';
+      const tick = () => {
+        const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+        el.textContent = '⏳ ' + left; el.classList.toggle('low', left <= 10);
+        if (left <= 0) { this.stopTimer(); onEnd && onEnd(); }
+      };
+      tick(); this._timer = setInterval(tick, 250);
+    }
+    stopTimer() { clearInterval(this._timer); this._timer = null; const el = this.ui && this.ui.querySelector('.b-timer'); if (el) el.style.display = 'none'; }
     say(text, ms = 1100) {
       const l = this.el.log; l.innerHTML = text; l.style.opacity = 1;
+      if (this.cfg.coop) { const tp = document.createElement('template'); tp.innerHTML = text; this.cast({ t: 'say', x: tp.content.textContent, ms }); }
       clearTimeout(this._lt); this._lt = setTimeout(() => l.style.opacity = 0, T(ms) + 400);
     }
     portraitURL(u) {
@@ -508,6 +578,7 @@
       this.el.tl.innerHTML = out.map((u, i) => `<div class="t ${u.side === 'E' ? 'e' : ''} ${i === 0 ? 'now' : ''}" title="${SB.esc(u.name)}"><img class="pix" src="${this.portraitURL(u)}" style="width:30px;height:30px;object-fit:contain"></div>`).join('');
     }
     renderParty() {
+      this.el.party.classList.toggle('many', this.party().length > 4);
       this.el.party.innerHTML = this.party().map(u => `<div class="b-unit ${u === this.active ? 'act' : ''} ${u.dead ? 'dead' : ''}">
         <div class="nm"><span class="el-${u.el}">●</span> ${SB.esc(u.name)}</div>
         <div class="bars"><div class="bar ${u.kind === 'pet' ? 'pet' : ''}"><i style="width:${(u.hp / u.maxHP) * 100}%"></i><b>${Math.ceil(u.hp)}/${u.maxHP}</b></div>
@@ -516,7 +587,7 @@
       if (b && !b.dead) { this.el.boss.style.display = 'block'; this.el.boss.querySelector('.bn').textContent = b.name; this.el.boss.querySelector('.bl').textContent = 'Lv ' + b.level; this.el.boss.querySelector('i').style.width = (b.hp / b.maxHP * 100) + '%'; }
       else this.el.boss.style.display = 'none';
     }
-    refresh() { this.renderParty(); this.renderTimeline(); }
+    refresh() { this.renderParty(); this.renderTimeline(); if (this.started) this.cast(this.snap()); }
 
     // ---------- player input ----------
     onKey(e) {
@@ -687,6 +758,8 @@
       this.party().forEach(u => { u.ct = 100 / speedOf(u) * SB.rand(0.2, 0.9); u.ox = -220; SB.tween(u, { ox: 0 }, 600, 'quad'); });
       this.waves = cfg.waves; this.spawnWave(this.waves[0], true);
       this.updateWaveLabel();
+      if (cfg.coop) { this.untap = SB.coop.tap(this); SB.coop.battle = this; this.cast(this.fullState()); }
+      this.started = true;
       this.refresh();
       await SB.wait(700);
       if (cfg.intro) { this.say(cfg.intro, 1800); await SB.wait(1600); }
@@ -694,12 +767,14 @@
       while (!this.result) {
         const u = this.nextUnit(); if (!u) break;
         this.active = u; this.now = u.ct; this.turn++; this.refresh();
+        this.cast({ t: 'cur', u: u.uid });
         const acts = await this.startTurn(u);
         if (acts && !this.result) {
           let a;
           const set = SB.state.settings; // allies and pet each have their own Auto/Manual switch
           const manual = u.side === 'P' && !this.auto && (u.kind === 'player' || (u.kind === 'pet' ? set.autoPet === false : !set.autoAllies));
-          if (u.side === 'P' && manual) a = await this.playerInput(u);
+          if (u.remote) a = await this.remoteTurn(u);
+          else if (u.side === 'P' && manual) a = await this.humanTurn(u);
           else { await wait(u.side === 'E' ? 380 : 260); a = this.aiAct(u); }
           await this.execute(u, a);
         }
@@ -709,6 +784,52 @@
       }
       this.active = null; this.refresh();
       return this.finish();
+    }
+    // your own manual turn; in co-op a 60 s timer hands it to the AI so your friend isn't kept waiting
+    humanTurn(u) {
+      const p = this.playerInput(u);
+      if (!this.cfg.coop || !SB.coop.guestOnline()) return p;
+      this.startTimer(Date.now() + TURN_MS, () => { if (this.pending && this.pendingUnit === u) { const go = this.pending; go(this.aiAct(u)); } });
+      return p.finally(() => this.stopTimer());
+    }
+    // co-op: your friend's ninja or pet. Ask their computer for a move, then check it before using it.
+    async remoteTurn(u) {
+      const C = SB.coop;
+      if (!C.guestOnline() || C.guestSet.auto || (u.kind === 'pet' && C.guestSet.autoPet !== false)) { await wait(260); return this.aiAct(u); }
+      const turn = this.turn;
+      this.cast({ t: 'turn', u: u.uid, n: turn, ms: TURN_MS });
+      this.el.hint.innerHTML = `Waiting for <b class="gold-t">${SB.esc(C.guestState.name)}</b> to choose ${u.kind === 'pet' ? 'a pet move' : 'a jutsu'}…`;
+      this.startTimer(Date.now() + TURN_MS);
+      const raw = await C.waitAction(turn, TURN_MS);
+      this.stopTimer(); this.el.hint.textContent = '';
+      this.cast({ t: 'turnx', n: turn });
+      const a = raw && this.checkRemote(u, raw);
+      if (!a) { if (raw) console.warn('co-op: ignored an invalid move', raw); return this.aiAct(u); }
+      return a;
+    }
+    // Never trust a move from the network: it must be something this fighter can really do right now.
+    checkRemote(u, r) {
+      if (!r || typeof r !== 'object') return null;
+      const foe = id => this.foes(u).find(x => x.uid === id), pal = id => this.friends(u).find(x => x.uid === id);
+      if (r.k === 'focus' && u.kind === 'player') return { type: 'focus' };
+      if (r.k === 'skill' && typeof r.s === 'string') {
+        const s = r.s === 'strike' && u.kind === 'player' ? strikeSkill(u) : unitSkills(u).find(x => x.id === r.s);
+        if (!s || !usable(u, s)) return null;
+        let target = null;
+        if (s.tgt === 'enemy') { target = foe(r.tg); if (!target) return null; }
+        else if (s.tgt === 'ally' || s.tgt === 'lowally') { target = pal(r.tg) || null; }
+        return { type: 'skill', skill: s, target };
+      }
+      if (r.k === 'item' && u.kind === 'player' && typeof r.it === 'string') {
+        const it = D.ITEMS[r.it]; if (!it || !it.battle || !Object.prototype.hasOwnProperty.call(D.ITEMS, r.it) || !SB.coop.guestHas(r.it)) return null;
+        const target = it.tgt === 'ally' ? pal(r.tg) : u; if (!target) return null;
+        return { type: 'item', id: r.it, target, remote: true };
+      }
+      if (r.k === 'tame' && u.kind === 'player' && (r.ch === 'charm' || r.ch === 'mooncharm') && SB.coop.guestHas(r.ch) && this.cfg.canTame !== false) {
+        const t = foe(r.tg); if (!t || !t.tame || t.hp / t.maxHP > 0.6) return null;
+        return { type: 'tame', charm: r.ch, target: t, remote: true };
+      }
+      return null;
     }
     async startTurn(u) {
       for (const k in u.cds) if (u.cds[k] > 0) u.cds[k]--;
@@ -746,6 +867,7 @@
         if (this.wave < this.waves.length - 1) {
           this.wave++; await wait(500); this.updateWaveLabel(); this.bossUnit = null;
           this.units = this.units.filter(u => u.side === 'P');
+          this.cast({ t: 'wave', w: this.wave });
           SB.audio.sfx('alarm'); this.say(`Wave ${this.wave + 1}!`, 900);
           this.party().forEach(u => { if (!u.dead) { u.cp = Math.min(u.maxCP, u.cp + Math.round(u.maxCP * 0.2)); } });
           this.spawnWave(this.waves[this.wave], true); this.refresh(); await wait(800);
@@ -766,7 +888,9 @@
     speech(u, text) {
       const m = metrics(u.img), top = u.y - (m.bot - m.top) * u.scale - 18;
       const el = SB.h(`<div class="panel" style="position:absolute;left:${u.x * 2}px;top:${top * 2}px;transform:translate(-50%,-100%);max-width:300px;padding:6px 12px;font:600 16px 'Pixelify Sans';z-index:5;border-color:#ff8a8a"></div>`);
-      el.textContent = text; this.ui.appendChild(el); return el;
+      el.textContent = text; this.ui.appendChild(el);
+      this.cast({ t: 'speech', u: u.uid, x: text });
+      return el;
     }
 
     // ---------- action execution ----------
@@ -788,7 +912,7 @@
       this._chainPt = null;
       u.cp = Math.max(0, u.cp - (s.cp || 0));
       if (s.cd) u.cds[s.id] = s.cd + 1;
-      if (u.kind === 'player' && !s.isStrike) SB.state.stats.jutsu++;
+      if (u.kind === 'player' && !u.remote && !s.isStrike) SB.state.stats.jutsu++;
       const elc = (D.ELEMENTS[s.el] || {}).color || (s.el === 'shadow' ? '#b07cff' : '#ffffff');
       this.say(`${SB.esc(u.name)}: <span style="color:${elc}">${SB.esc(s.isStrike ? 'Strike' : s.name)}</span>`, 900);
       const foes = this.foes(u), friends = this.friends(u);
@@ -813,6 +937,7 @@
           await Promise.all(targets.map((t, i) => SB.wait(i * 60).then(() => this.hit(u, t, s))));
         }
         if (s.melee) await SB.tween(u, { ox: 0 }, T(160));
+        this.cast({ t: 'back', u: u.uid });
         if (s.isStrike && u.side === 'P') u.cp = Math.min(u.maxCP, u.cp + 8);
       } else {
         await this.anim(u, s, targets, 0);
@@ -830,7 +955,7 @@
       await wait(240);
     }
     async useItem(u, a) {
-      const it = D.ITEMS[a.id]; if (!SB.useItem(a.id)) return;
+      const it = D.ITEMS[a.id]; if (!(a.remote ? SB.coop.useGuestItem(a.id) : SB.useItem(a.id))) return;
       this.say(`${SB.esc(u.name)} uses ${it.name}.`, 800); SB.audio.sfx('heal');
       const targets = it.tgt === 'allies' ? this.friends(u) : [a.target || u];
       for (const t of targets) {
@@ -843,7 +968,8 @@
     }
     async tame(u, a) {
       const t = a.target, it = D.ITEMS[a.charm];
-      if (!SB.useItem(a.charm)) return;
+      if (!(a.remote ? SB.coop.useGuestItem(a.charm) : SB.useItem(a.charm))) return;
+      this.cast({ t: 'tame', u: u.uid, tg: t.uid });
       const P = D.PETS[t.tame];
       const base = { common: 0.95, uncommon: 0.8, rare: 0.6, epic: 0.42 }[P.rarity] || 0.7;
       const ratio = t.hp / t.maxHP;
@@ -861,7 +987,9 @@
       if (ok) {
         SB.audio.sfx('tame'); this.fx.burst(t.x, t.y - 20, ['#ffd860', '#ffffff', '#f6a8c8'], 30, 2, 800, 0, 3);
         await SB.tween(t, { alpha: 0, oy: -10 }, 400);
-        t.dead = true; this.tamed.push({ id: t.tame, level: Math.min(t.level, SB.state.level) }); this.defeated.push(t);
+        t.dead = true; this.defeated.push(t);
+        this.tamed.push({ id: t.tame, owner: u.owner || 'host', level: Math.min(t.level, u.owner === 'guest' ? SB.coop.guestState.level : SB.state.level) }); // whoever lands the charm gets the pet
+        this.cast({ t: 'ko', u: t.uid, q: 1 });
         this.say(`<span class="gold-t">${P.name}</span> was tamed!`, 1600); await SB.wait(1200);
       } else {
         SB.audio.sfx('tamefail'); this.fx.burst(t.x, t.y - 20, ['#f4e8c8', '#d03a32'], 16, 1.5, 500, 0.05, 2);
@@ -898,6 +1026,7 @@
       SB.audio.sfx(crit ? 'crit' : 'hit');
       if (crit || s.mult >= 2) SB.doShake(crit ? 4 : 3, 220);
       const kb = t.side === 'P' ? -6 : 6; SB.tween(t, { ox: kb }, 70).then(() => SB.tween(t, { ox: 0 }, 200));
+      this.cast({ t: 'hurt', u: t.uid });
       if (absorbed) SB.floatText(t.x + 14, t.y - 60, '-' + absorbed + ' shield', 'status');
       await this.applyHP(t, -dmg, crit ? 'crit' : (em > 1 ? 'weak' : ''), em);
       if (s.drain && !att.dead) { const h = Math.round(dmg * s.drain); att.hp = Math.min(att.maxHP, att.hp + h); SB.floatText(att.x, att.y - 50, '+' + h, 'heal'); }
@@ -929,6 +1058,7 @@
     }
     async ko(t) {
       t.dead = true; t.st = [];
+      this.cast({ t: 'ko', u: t.uid });
       SB.audio.sfx('ko');
       if (t.side === 'E') { this.defeated.push(t); this.fx.burst(t.x, t.y - 20, ['#ffffff', '#c8c8d0', '#8a8a9a'], 20, 1.4, 600, -0.01, 3); SB.tween(t, { alpha: 0, oy: 6 }, 500); }
       else { SB.tween(t, { alpha: 0.35 }, 400); SB.floatText(t.x, t.y - 60, 'K.O.', 'miss'); }
@@ -944,6 +1074,12 @@
       await wait(1150); el.remove();
     }
     async anim(u, s, targets, idx) {
+      if (this.cfg.coop) this.cast({ t: 'anim', u: u.uid, i: idx, tg: targets.map(x => x.uid),
+        s: { id: s.id, name: s.isStrike ? 'Strike' : s.name, el: s.el, fxel: s.fxel, fx: s.fx, lvl: s.lvl || 0, melee: !!s.melee, isStrike: !!s.isStrike, mult: s.mult || 0, cd: s.cd || 0, tgt: s.tgt, b: s.buff ? s.buff[0][0] : null } });
+      this._inAnim = (this._inAnim || 0) + 1; // sounds and shakes inside animations are made by each screen itself
+      try { return await this.animFx(u, s, targets, idx); } finally { this._inAnim--; }
+    }
+    async animFx(u, s, targets, idx) {
       const F = this.fx, dir = u.side === 'P' ? 1 : -1;
       const el = s.fxel || s.el;
       const cols = ELC[el] || ELC.none;
@@ -1310,8 +1446,10 @@
       const st = SB.state;
       const res = { result: this.result, tamed: this.tamed, xp: 0, gold: 0, drops: [], levels: [], jutsu: [], carry: {} };
       this.party().forEach(u => res.carry[u.id] = { hp: u.dead ? 0.15 : u.hp / u.maxHP, cp: u.cp / u.maxCP });
-      if (this.result === 'flee') { SB.audio.play('village'); return res; }
+      if (this.cfg.coop) { this.untap && this.untap(); this.untap = null; SB.coop.battle = null; this.stopTimer(); }
+      if (this.result === 'flee') { if (this.cfg.coop) SB.coop.sendResult('flee'); SB.audio.play('village'); return res; }
       if (this.result === 'lose') {
+        if (this.cfg.coop) SB.coop.sendResult('lose');
         SB.audio.jingle('defeat');
         await SB.wait(600);
         const m = SB.openModal('Defeated…', `<div class="col" style="gap:14px"><div style="font-size:18px">Your team has fallen. Regroup, train a little, and try again.</div>
@@ -1325,33 +1463,37 @@
       this.party().filter(u => !u.dead).forEach((u, i) => SB.wait(i * 80).then(() => SB.tween(u, { oy: -10 }, 140)).then(() => SB.tween(u, { oy: 0 }, 180)));
       if (this.yielded) { const sp = this.speech(this.yielded, this.cfg.yieldLine || 'Enough! You win.'); await SB.wait(1600); sp.remove(); }
       st.stats.wins++;
-      if (!this.cfg.noRewards) {
-        const petBonus = (() => { const p = st.pets.find(p => p.uid === st.petActive); return p && D.PETS[p.id].gold ? D.PETS[p.id].gold : 0; })();
-        const counted = this.yielded ? [this.yielded] : this.defeated;
-        for (const e of counted) {
-          let xp = (10 + e.level * 5) * (e.edef.xp || 1), gold = (6 + e.level * 2.2) * (e.edef.gold || 1);
-          if (e.level < st.level - 5) xp *= 0.5;
-          res.xp += xp; res.gold += gold;
-          if (!e.boss) { if (Math.random() < 0.07) res.drops.push({ type: 'item', id: 'pill', n: 1 }); if (Math.random() < 0.045) res.drops.push({ type: 'item', id: 'charm', n: 1 }); if (Math.random() < 0.035) res.drops.push({ type: 'item', id: 'cpill', n: 1 }); }
-        }
-        res.xp = Math.round(res.xp * (this.cfg.xpMul || 1) + (this.cfg.bonusXp || 0));
-        res.gold = Math.round(res.gold * (this.cfg.goldMul || 1) * (1 + petBonus) + (this.cfg.bonusGold || 0));
-        for (const d of (this.cfg.drops || [])) if (Math.random() < (d.chance == null ? 1 : d.chance)) res.drops.push(d);
-        // apply
-        st.gold += res.gold;
-        const g = SB.gainXP(res.xp); res.levels = g.levels; res.jutsu = g.jutsu;
-        res.petUp = SB.gainPetXP(Math.round(res.xp * 0.9));
-        for (const d of res.drops) {
-          if (d.type === 'item') SB.addItem(d.id, d.n || 1);
-          else if (d.type === 'weapon') { d.dupe = st.weapons.includes(d.id); if (d.dupe) st.gold += 200; else SB.giveWeapon(d.id); }
-          else if (d.type === 'cos') { d.dupe = st.owned.includes(d.id); if (!d.dupe) SB.giveCos(d.id); }
-        }
+      if (!this.cfg.noRewards) { Object.assign(res, this.rollRewards(st, true)); SB.applyRewards(res); }
+      for (const t of this.tamed) if ((t.owner || 'host') === 'host') { const pet = SB.addPet(t.id, t.level); res.newPets = (res.newPets || []).concat(pet); }
+      if (this.cfg.coop) { // your friend gets their own full rewards, rolled separately
+        const gr = this.cfg.noRewards ? { xp: 0, gold: 0, drops: [] } : this.rollRewards(SB.coop.guestState, false);
+        gr.tamed = this.tamed.filter(t => t.owner === 'guest').map(t => ({ id: t.id, level: t.level }));
+        SB.coop.sendResult('win', gr);
       }
-      for (const t of this.tamed) { const pet = SB.addPet(t.id, t.level); res.newPets = (res.newPets || []).concat(pet); }
       SB.save();
       await SB.wait(900);
       if (!this.cfg.noResults) await this.showResults(res);
       return res;
+    }
+    // XP, gold and loot for one player. Each player in co-op gets their own rolls.
+    rollRewards(pst, isHost) {
+      const r = { xp: 0, gold: 0, drops: [] };
+      const pet = pst.pets.find(p => p.uid === pst.petActive), petBonus = pet && D.PETS[pet.id].gold ? D.PETS[pet.id].gold : 0;
+      const counted = this.yielded ? [this.yielded] : this.defeated;
+      for (const e of counted) {
+        let xp = (10 + e.level * 5) * (e.edef.xp || 1), gold = (6 + e.level * 2.2) * (e.edef.gold || 1);
+        if (e.level < pst.level - 5) xp *= 0.5;
+        r.xp += xp; r.gold += gold;
+        if (!e.boss) { if (Math.random() < 0.07) r.drops.push({ type: 'item', id: 'pill', n: 1 }); if (Math.random() < 0.045) r.drops.push({ type: 'item', id: 'charm', n: 1 }); if (Math.random() < 0.035) r.drops.push({ type: 'item', id: 'cpill', n: 1 }); }
+      }
+      const co = this.cfg.coop ? 1.1 : 1; // +10% co-op bonus
+      r.xp = Math.round((r.xp * (this.cfg.xpMul || 1) + (this.cfg.bonusXp || 0)) * co);
+      r.gold = Math.round((r.gold * (this.cfg.goldMul || 1) * (1 + petBonus) + (this.cfg.bonusGold || 0)) * co);
+      for (const d of (this.cfg.drops || [])) {
+        if (!isHost && d.type === 'item' && D.ITEMS[d.id] && D.ITEMS[d.id].key) continue; // quest items belong to the host's story
+        if (Math.random() < (d.chance == null ? 1 : d.chance)) r.drops.push({ type: d.type, id: d.id, n: d.n || 1 });
+      }
+      return r;
     }
     async showResults(res) {
       const st = SB.state;
@@ -1376,6 +1518,19 @@
     }
   }
 
+  // add a battle's rewards to your own save (used by the host and by a co-op friend)
+  SB.applyRewards = res => {
+    const st = SB.state;
+    st.gold += res.gold;
+    const g = SB.gainXP(res.xp); res.levels = g.levels; res.jutsu = g.jutsu;
+    res.petUp = SB.gainPetXP(Math.round(res.xp * 0.9));
+    for (const d of res.drops) {
+      if (d.type === 'item') SB.addItem(d.id, d.n || 1);
+      else if (d.type === 'weapon') { d.dupe = st.weapons.includes(d.id); if (d.dupe) st.gold += 200; else SB.giveWeapon(d.id); }
+      else if (d.type === 'cos') { d.dupe = st.owned.includes(d.id); if (!d.dupe) SB.giveCos(d.id); }
+    }
+    return res;
+  };
   // public: run a battle as its own scene; resolves with result
   SB.battle = async cfg => {
     for (;;) {
@@ -1388,4 +1543,5 @@
     }
   };
   SB.Battle = Battle;
+  SB.battleKit = { metrics, has, unitSkills, strikeSkill, usable, speedOf, ELC, CSLOT, TURN_MS };
 })();

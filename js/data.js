@@ -213,6 +213,11 @@ SB.data = (() => {
     gendo_quake: { name: 'Proctor\'s Quake', mult: 1.0, tgt: 'enemies', fx: 'quake', el: 'earth', st: [['stun', .2, 1]], cd: 3 },
     gale_slash: { name: 'Gale Slice', mult: 1.1, tgt: 'enemy', fx: 'slash', el: 'wind', crit: .15 },
     spar_hold: { name: 'Feint', tgt: 'self', self: [['evade', 1, 2, 0.4]], fx: 'mist', cd: 4 },
+    // co-op raid bosses' signature moves
+    grave_stomp: { name: 'Grave Stampede', mult: 1.2, tgt: 'enemies', fx: 'quake', el: 'earth', st: [['stun', .2, 1]], cd: 3 },
+    tidal_maw: { name: 'Tidal Maw', mult: 1.15, tgt: 'enemies', fx: 'wave', el: 'water', st: [['slow', .45, 2]], cd: 3 },
+    void_roar: { name: 'Void Roar', mult: 0.85, tgt: 'enemies', fx: 'screech', el: 'lightning', st: [['weaken', .45, 2]], cd: 3 },
+    magma_fist: { name: 'Magma Fist', mult: 1.75, tgt: 'enemy', fx: 'firepunch', el: 'fire', st: [['burn', .7, 3]], cd: 2, melee: true },
   };
 
   // ---------- human enemy looks ----------
@@ -282,6 +287,15 @@ SB.data = (() => {
     E('veil_scout', 'Veil Scout', 'wind', Hu(HL.veil), { hp: 1.0, pow: 1.1, def: 1.0, agi: 1.2 }, ['windcut', 'kunai', 'smoke'], { gold: 1.5 }),
     E('veil_captain', 'Captain Shrike', 'wind', Hu(HL.shrike), { hp: 5.0, pow: 1.35, def: 1.25, agi: 1.15 }, ['windcut', 'gust', 'kunai', 'rally'], { boss: true, scale: 3, xp: 5, gold: 7, adds: { at: 0.5, ids: ['veil_scout', 'veil_scout'], line: 'Veil! To me! Nobody leaves this ridge!' } }),
     E('iron_monk', 'The Iron Monk', 'earth', Hu(HL.monk), { hp: 6.8, pow: 1.55, def: 1.6, agi: 0.9 }, ['iron_fist', 'iron_skin', 'quake', 'heal_self'], { boss: true, scale: 3, xp: 6, gold: 8 }),
+    // co-op raid bosses: one per region, unlocked when the host beats that region's boss
+    E('raid_gravetusk', 'Gravetusk', 'earth', C('gravetusk'), { hp: 11, pow: 1.5, def: 1.3, agi: 0.85 }, ['charge', 'grave_stomp', 'bite', 'rally'], { boss: true, raid: true, scale: 4, xp: 7, gold: 8,
+      adds: { at: 0.66, ids: ['wild_boar', 'wild_boar'], line: 'The ground splits. More tusks burst out of the bamboo!', at2: 0.33, ids2: ['bamboo_viper', 'wild_boar'], line2: 'SKREEEEE!' } }),
+    E('raid_drowned_king', 'The Drowned King', 'water', C('drowned_king'), { hp: 11.5, pow: 1.5, def: 1.3, agi: 0.75 }, ['bite', 'tidal_maw', 'croak', 'heal_self'], { boss: true, raid: true, scale: 4, xp: 7, gold: 8,
+      adds: { at: 0.66, ids: ['marsh_toad', 'mist_wraith'], line: 'The black water bubbles. Something rises with him…', at2: 0.33, ids2: ['marsh_toad', 'marsh_toad'], line2: 'GRRRBLLLOOOAAK!' } }),
+    E('raid_voidhide', 'Voidhide', 'lightning', C('voidhide'), { hp: 12, pow: 1.6, def: 1.25, agi: 0.95 }, ['maul', 'thunder', 'void_roar', 'zap'], { boss: true, raid: true, scale: 4, xp: 7.5, gold: 9,
+      adds: { at: 0.66, ids: ['spark_wisp', 'spark_wisp'], line: 'Violet sparks crawl out of the cave walls!', at2: 0.33, ids2: ['cave_bear', 'spark_wisp'], line2: 'The whole cavern roars with it!' } }),
+    E('raid_cinder_colossus', 'Cinder Colossus', 'fire', C('cinder_colossus'), { hp: 12.5, pow: 1.6, def: 1.5, agi: 0.65 }, ['slam', 'magma_fist', 'ash_wave', 'harden'], { boss: true, raid: true, scale: 4, xp: 8, gold: 10,
+      adds: { at: 0.66, ids: ['ember_wisp', 'ash_golem'], line: 'Magma pours from its chest and takes shape!', at2: 0.33, ids2: ['ember_wisp', 'ember_wisp'], line2: 'The ridge itself is burning!' } }),
     // Village / shrine / story
     E('seal_wisp', 'Seal Wisp', 'none', C('seal_wisp'), { hp: 0.9, pow: 1.1, def: 0.9, agi: 1.15 }, ['shadowbolt', 'drain']),
     E('veil_crow', 'Crow of the Veil', 'wind', Hu(HL.crow), { hp: 5.0, pow: 1.3, def: 1.15, agi: 1.3 }, ['windcut', 'kunai', 'gust', 'smoke'], { boss: true, scale: 3, xp: 5, gold: 6, adds: { at: 0.5, ids: ['veil_scout', 'veil_scout'], line: 'Scouts! Cover me!' } }),
@@ -320,6 +334,11 @@ SB.data = (() => {
     moonlit_tanto: { name: 'Moonlit Tanto', shape: 'tanto', dmg: 40, lvl: 35, rarity: 'epic', crit: 0.08, cpRegen: 4, color: ['#d8d0ff', '#8a7ac8'], desc: 'A gift from Sensei Ren. +8% crit, restores 4 CP each turn.' },
     monk_staff: { name: 'Staff of the Iron Monk', shape: 'staff', dmg: 46, lvl: 36, rarity: 'epic', def: 0.1, color: ['#c8ced8', '#6a7080'], desc: '+10% defense.' },
     adept_blade: { name: 'Adept\'s Blade', shape: 'sword', dmg: 50, lvl: 40, rarity: 'epic', crit: 0.05, color: ['#ffd860', '#b07a1a'], desc: 'Awarded to new Adepts. +5% crit.' },
+    // co-op raid exclusives
+    gravetusk_fang: { name: 'Gravetusk Fang', shape: 'tanto', dmg: 24, lvl: 15, rarity: 'legendary', fx: { stun: 0.12 }, crit: 0.04, color: ['#d8b0ff', '#6a4a7a'], desc: 'Co-op raid drop. 12% Stun on Strike, +4% crit.' },
+    tidebreaker: { name: 'Tidebreaker Hammer', shape: 'hammer', dmg: 34, lvl: 24, rarity: 'legendary', boost: { water: 0.15 }, fx: { slow: 0.2 }, color: ['#7ad8e8', '#1e4a5a'], desc: 'Co-op raid drop. +15% Water damage, 20% Slow on Strike.' },
+    voidstorm_claws: { name: 'Voidstorm Claws', shape: 'claws', dmg: 45, lvl: 32, rarity: 'legendary', boost: { lightning: 0.15 }, crit: 0.06, color: ['#b09aff', '#4a2ad0'], desc: 'Co-op raid drop. +15% Lightning damage, +6% crit.' },
+    sunderflame: { name: 'Sunderflame Nodachi', shape: 'nodachi', dmg: 54, lvl: 40, rarity: 'legendary', boost: { fire: 0.15 }, fx: { burn: 0.25 }, color: ['#ffd03a', '#c0401a'], desc: 'Co-op raid drop. +15% Fire damage, 25% Burn on Strike.' },
   };
 
   // ---------- cosmetics ----------
@@ -336,6 +355,10 @@ SB.data = (() => {
     o_ash: { slot: 'outfit', name: 'Ash Wanderer', cloth: { main: 'grey', pants: 'maroon', sash: 'orange' }, style: 'coat', price: 2400 },
     o_shadow: { slot: 'outfit', name: 'Shadow Garb', cloth: { main: 'purple', pants: 'black', sash: 'black' }, style: 'coat', drop: true, desc: 'Earned from the Hermit.' },
     o_monk: { slot: 'outfit', name: 'Iron Monk Robes', cloth: { main: 'orange', pants: 'orange', sash: 'maroon' }, style: 'robe', drop: true, desc: 'Earned from the Iron Monk.' },
+    o_gravetusk: { slot: 'outfit', name: 'Gravetusk Hide', cloth: { main: 'purple', pants: 'black', sash: 'crimson' }, style: 'armor', drop: true, desc: 'Co-op raid drop: Gravetusk.' },
+    o_drowned: { slot: 'outfit', name: 'Drowned Regalia', cloth: { main: 'teal', pants: 'navy', sash: 'sky' }, style: 'robe', drop: true, desc: 'Co-op raid drop: the Drowned King.' },
+    o_voidstorm: { slot: 'outfit', name: 'Voidstorm Kimono', cloth: { main: 'black', pants: 'purple', sash: 'yellow' }, style: 'kimono', vest: 'purple', drop: true, desc: 'Co-op raid drop: Voidhide.' },
+    o_colossus: { slot: 'outfit', name: 'Colossus Plate', cloth: { main: 'maroon', pants: 'black', sash: 'orange' }, style: 'armor', drop: true, desc: 'Co-op raid drop: the Cinder Colossus.' },
     o_adept: { slot: 'outfit', name: 'Adept Jacket', cloth: { main: 'navy', pants: 'black', sash: 'yellow' }, style: 'vest', vest: 'forest', drop: true, desc: 'Worn by those who pass the Adept Exam.' },
     // back
     b_none: { slot: 'back', name: 'Nothing', item: 'none', price: 0 },
@@ -358,6 +381,10 @@ SB.data = (() => {
     a_horns: { slot: 'acc', name: 'Oni Horns', item: 'horns', accColor: 'crimson', price: 1300 },
     a_eyepatch: { slot: 'acc', name: 'Eyepatch', item: 'eyepatch', price: 400 },
     a_crown: { slot: 'acc', name: 'Golden Circlet', item: 'crown', drop: true, desc: 'From the Bog King\'s treasure.' },
+    a_gravehorns: { slot: 'acc', name: 'Grave Horns', item: 'horns', accColor: 'purple', drop: true, desc: 'Co-op raid drop: Gravetusk.' },
+    a_tidescarf: { slot: 'acc', name: 'Tide Scarf', item: 'scarf', accColor: 'teal', drop: true, desc: 'Co-op raid drop: the Drowned King.' },
+    a_stormveil: { slot: 'acc', name: 'Stormveil Mask', item: 'clothmask', accColor: 'purple', drop: true, desc: 'Co-op raid drop: Voidhide.' },
+    a_cinderband: { slot: 'acc', name: 'Cinder Band', item: 'bandana', accColor: 'orange', drop: true, desc: 'Co-op raid drop: the Cinder Colossus.' },
   };
 
   // ---------- items ----------
@@ -424,7 +451,16 @@ SB.data = (() => {
     ],
   };
 
+  // co-op raids, one per region (the host must have beaten that region's boss)
+  const raidDrops = (w, o, a) => [{ type: 'weapon', id: w, chance: 0.3 }, { type: 'cos', id: o, chance: 0.25 }, { type: 'cos', id: a, chance: 0.25 }, { type: 'item', id: 'mooncharm', n: 1, chance: 0.6 }, { type: 'item', id: 'cpill', n: 2, chance: 0.5 }];
+  const RAIDS = {
+    bamboo: { boss: 'raid_gravetusk', lv: 19, text: 'A monstrous boar with tusks like gravestones has made the deep grove its den.', drops: raidDrops('gravetusk_fang', 'o_gravetusk', 'a_gravehorns') },
+    marsh: { boss: 'raid_drowned_king', lv: 29, text: 'Something older than the Bog King sleeps under the black water. It is waking up.', drops: raidDrops('tidebreaker', 'o_drowned', 'a_tidescarf') },
+    caverns: { boss: 'raid_voidhide', lv: 38, text: 'Deep in the caverns, violet lightning crackles around a beast nobody has seen and lived to describe.', drops: raidDrops('voidstorm_claws', 'o_voidstorm', 'a_stormveil') },
+    ridge: { boss: 'raid_cinder_colossus', lv: 45, text: 'The volcano has given birth to a giant of living magma. It walks toward the pass.', drops: raidDrops('sunderflame', 'o_colossus', 'a_cinderband') },
+  };
+
   const RANKS = [{ id: 'initiate', name: 'Initiate', lvl: 1 }, { id: 'adept', name: 'Adept', lvl: 40 }, { id: 'shadow', name: 'Shadow', lvl: 60 }, { id: 'master', name: 'Master', lvl: 80 }, { id: 'legend', name: 'Legend', lvl: 100 }];
 
-  return { LEVEL_CAP, xpNeeded, petXpNeeded, ELEMENTS, EL_ORDER, elMult, STATUS, JUTSU, jutsuPrice, TALENTS, ALLIES, PETS, PET_ROLES, ES, ENEMIES, WEAPONS, COSMETICS, ITEMS, REGIONS, MISSIONS, RANKS, HL };
+  return { LEVEL_CAP, xpNeeded, petXpNeeded, ELEMENTS, EL_ORDER, elMult, STATUS, JUTSU, jutsuPrice, TALENTS, ALLIES, PETS, PET_ROLES, ES, ENEMIES, WEAPONS, COSMETICS, ITEMS, REGIONS, MISSIONS, RAIDS, RANKS, HL };
 })();

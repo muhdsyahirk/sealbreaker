@@ -672,6 +672,11 @@ SB.gfx = (() => {
     ash_golem: { base: 'golem', A: '#4a4448', a: '#302c30', B: '#3a3438', C: '#ff6a2a', F: '#ffb03a' },
     cave_bear: { base: 'bear', A: '#6a4a32', a: '#4a3222', B: '#c09a70', b: '#9a7650', C: '#f0e8d8' },
     thunderhide: { base: 'bear', A: '#3a3a52', a: '#262638', B: '#e0d070', b: '#b8a848', C: '#ffffff' },
+    // co-op raid bosses
+    gravetusk: { base: 'boar', A: '#4a3060', a: '#2e1c40', B: '#b080d0', b: '#8858a8', C: '#f4ecff' },
+    drowned_king: { base: 'frog', A: '#1e4a5a', a: '#123440', B: '#5ab0c0', b: '#3a8898', C: '#e0f8ff' },
+    voidhide: { base: 'bear', A: '#2a2442', a: '#18142c', B: '#8a6aff', b: '#6040d8', C: '#e0d4ff' },
+    cinder_colossus: { base: 'golem', A: '#3a2420', a: '#22140f', B: '#ff6a1a', C: '#ffe040', F: '#ff9a2a' },
     mist_wraith: { base: 'wisp', A: '#9ad8e8', a: '#6aa8b8', B: '#e8fbff', b: '#c0e8f0', C: '#ffffff' },
     spark_wisp: { base: 'wisp', A: '#ffd83a', a: '#d0a820', B: '#fff8d0', b: '#ffe890', C: '#ffffff' },
     seal_wisp: { base: 'wisp', A: '#7a4ad0', a: '#5230a0', B: '#d0b0ff', b: '#a888e0', C: '#ffffff' },

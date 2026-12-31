@@ -248,3 +248,23 @@ textarea.code{width:100%;height:90px;background:#0a0d22;border:2px solid var(--e
 .map-pin.lock .dot{background:#777}
 .map-pin.here .dot{animation:bob 1s infinite}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* ---------- co-op ---------- */
+.b-party.many{gap:2px;padding:5px 8px}
+.b-party.many .b-unit{gap:1px 8px;padding:0 4px}
+.b-party.many .b-unit .nm{font-size:13px}
+.b-party.many .b-unit .bar{height:8px}
+.b-party.many .b-unit .bar b{display:none}
+.b-timer{position:absolute;right:12px;top:72px;padding:3px 10px;background:#0a0d22e0;border:2px solid var(--edge);font:700 18px "Pixelify Sans",monospace;color:var(--ink);pointer-events:none}
+.b-timer.low{color:#ff6a6a;border-color:#e5484d;animation:tpulse .5s infinite alternate}
+@keyframes tpulse{to{transform:scale(1.08)}}
+.b-emotes{position:absolute;left:12px;top:44px;display:grid;grid-template-columns:auto auto;gap:4px;justify-items:stretch;pointer-events:auto}
+.b-emotes .btn{opacity:.85}
+.emote-bubble{position:absolute;transform:translate(-50%,-100%);padding:4px 12px;font:700 17px "Pixelify Sans",monospace;z-index:6;border-color:var(--gold);white-space:nowrap;pointer-events:none;animation:ebub .25s ease-out}
+@keyframes ebub{from{transform:translate(-50%,-80%) scale(.6);opacity:0}}
+.coop-banner{position:absolute;left:50%;top:140px;transform:translateX(-50%);padding:6px 18px;background:#3a1520f0;border:2px solid #e5484d;font:700 18px "Pixelify Sans",monospace;z-index:7;pointer-events:none}
+.coop-lobby{position:absolute;left:50%;top:24px;transform:translateX(-50%);width:560px;padding:14px 18px}
+.coop-code{font:700 46px "Pixelify Sans",monospace;letter-spacing:8px;color:var(--gold);text-shadow:3px 3px 0 #000;margin:2px 0 6px}
+.coop-in{width:150px;text-transform:uppercase;letter-spacing:4px;text-align:center}
+.coop-badge{position:absolute;left:10px;bottom:10px;padding:5px 12px;font:600 15px "Pixelify Sans",monospace;cursor:pointer;z-index:4}
+.coop-badge:hover{border-color:var(--gold)}

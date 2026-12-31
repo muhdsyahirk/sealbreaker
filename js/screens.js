@@ -156,11 +156,11 @@
           ${next ? `<div class="panel" style="padding:6px 12px;max-width:330px"><div class="small-t muted">Next story mission</div><div style="font:600 16px 'Pixelify Sans'">${SB.esc(next.name)} ${storyReady ? '<span class="el-wind">· ready at the Mission Hall!</span>' : `<span class="muted">· Lv ${next.lvl}</span>`}</div></div>` : ''}
         </div>
         <div class="hud-menu">
-          <button class="btn" data-m="ninja">Ninja</button><button class="btn" data-m="team">Team</button><button class="btn" data-m="bag">Bag</button><button class="btn" data-m="settings">⚙</button>
+          <button class="btn" data-m="ninja">Ninja</button><button class="btn" data-m="team">Team</button><button class="btn" data-m="bag">Bag</button><button class="btn ${SB.coop.role === 'host' ? 'gold' : ''}" data-m="coop">👥 Co-op</button><button class="btn" data-m="settings">⚙</button>
         </div></div>`);
       SB.ui.appendChild(ui);
       ui.querySelectorAll('.hot').forEach(h => h.onclick = () => this.visit(h.dataset.s));
-      ui.querySelectorAll('[data-m]').forEach(b => b.onclick = () => ({ ninja: ninjaMenu, team: teamMenu, bag: bagMenu, settings: settingsMenu })[b.dataset.m]());
+      ui.querySelectorAll('[data-m]').forEach(b => b.onclick = () => ({ ninja: ninjaMenu, team: teamMenu, bag: bagMenu, coop: SB.coop.menu, settings: settingsMenu })[b.dataset.m]());
     },
     visit(k) {
       if (k === 'gate') return SB.go(WorldMap);
@@ -550,14 +550,19 @@
     const hermitReady = id === 'bamboo' && SB.flag('hermit_hint') && !SB.flag('hermit_done') && (st.items.shadow_scroll || 0) >= 3;
     const bossDef = D.ENEMIES[r.boss];
     const lvl = SB.enemyLevelFor(id);
+    const co = SB.coop.ready(); // a friend is in your room: these fights are co-op
+    const raid = D.RAIDS[id], raidDef = D.ENEMIES[raid.boss], raidOpen = !!SB.flag('boss_' + id);
+    const raidCard = `<div class="card ${raidOpen && co ? 'hl' : ''}"><div class="row"><b class="grow el-fire">⚔ Co-op Raid: ${raidOpen ? raidDef.name : '???'}</b><span class="small-t">Lv ${raid.lv}</span>${raidOpen ? `<button class="btn small red ${co ? '' : 'off'}" data-raid="1">Raid</button>` : ''}</div>
+      <div class="small-t muted">${!raidOpen ? `Beat ${bossDef.name} to unlock this region's co-op raid.` : (co ? '' : '<b>Needs a friend in your co-op room.</b> ') + raid.text + ' Drops exclusive weapons and outfits.'}${SB.flag('raid_' + id) ? ' <b class="el-wind">✓ Cleared</b>' : ''}</div></div>`;
     const body = SB.h(`<div class="col" style="gap:10px;height:430px">
-      <div class="row"><div class="muted grow">${r.desc}</div><span class="tag gold-t">Lv ${r.lv[0]}–${r.lv[1]}</span></div>
+      <div class="row"><div class="muted grow">${r.desc}</div>${co ? `<span class="tag el-wind">👥 Co-op with ${SB.esc(SB.coop.guestState.name)}</span>` : ''}<span class="tag gold-t">Lv ${r.lv[0]}–${r.lv[1]}</span></div>
       ${st.level > r.lv[1] + 3 ? '<div class="card small-t">⚠ You\'ve outgrown this region. Enemies here give less XP. Try a harder region!</div>' : st.level < r.lv[0] ? '<div class="card small-t el-fire">⚠ Danger: enemies here are stronger than you.</div>' : ''}
       <div class="grid2 grow scroll" style="align-content:start;padding-right:6px">
         ${board.map((mi, slot) => { const t = D.MISSIONS[id][mi]; return `<div class="card"><div class="row"><b class="grow">${t.name}</b><span class="gold-t">${'★'.repeat(t.stars)}<span class="dim">${'★'.repeat(3 - t.stars)}</span></span></div>
           <div class="small-t muted">${t.text}</div><div class="row small-t" style="margin-top:4px"><span>${t.waves.length} wave${t.waves.length > 1 ? 's' : ''} · ~Lv ${lvl}</span><span class="grow"></span><button class="btn small gold" data-m="${slot}">Go</button></div></div>`; }).join('')}
         <div class="card"><div class="row"><b class="grow">🐾 Patrol</b><button class="btn small green" data-p="1">Patrol</button></div><div class="small-t muted">Roam the region and meet wild creatures. Great for taming. Wild here: ${r.wild.map(([e]) => { const P = D.PETS[D.ENEMIES[e].tame]; return `${P.name} (${roleName(P.role)})`; }).join(', ')}.</div></div>
         <div class="card"><div class="row"><b class="grow el-fire">👹 Boss: ${bossDef.name}</b><span class="small-t">Lv ${r.bossLv}</span><button class="btn small red" data-b="1">Challenge</button></div><div class="small-t muted">${id === 'ridge' && !SB.flag('monk_done') ? 'Defeat him to learn a secret talent!' : 'Optional. Drops rare weapons and items.'}</div></div>
+        ${raidCard}
         ${hermitReady ? `<div class="card hl"><div class="row"><b class="grow el-shadow">📜 The Hermit's Trial</b><button class="btn small gold" data-h="1">Enter</button></div><div class="small-t muted">The three Shadow Scrolls are pulling you deeper into the grove…</div></div>` : ''}
       </div></div>`);
     m.body.appendChild(body);
@@ -566,7 +571,7 @@
       const slot = +b.dataset.m, t = D.MISSIONS[id][board[slot]];
       const L = SB.enemyLevelFor(id);
       const waves = t.waves.map(w => w.map(e => ({ id: e, lv: Math.max(1, L + SB.randi(-1, 0)) })));
-      const res = await SB.battle({ title: t.name, bg: r.bg, waves, canFlee: true, xpMul: 1 + 0.1 * t.stars, goldMul: 1 + 0.15 * t.stars, bonusXp: Math.round((10 + L * 5) * t.stars * 0.6), drops: scrollDrop(id === 'bamboo' ? 0 : 0.22) });
+      const res = await SB.battle({ coop: SB.coop.ready(), title: t.name, bg: r.bg, waves, canFlee: true, xpMul: 1 + 0.1 * t.stars, goldMul: 1 + 0.15 * t.stars, bonusXp: Math.round((10 + L * 5) * t.stars * 0.6), drops: scrollDrop(id === 'bamboo' ? 0 : 0.22) });
       if (res.result === 'win') SB.refreshBoard(id, slot);
       SB.save(); SB.go(WorldMap, id);
     });
@@ -580,14 +585,25 @@
         if (Math.random() < (night ? 0.08 : 0.03) && !list.some(e => e.id === 'w_moon_hare')) list.push({ id: 'w_moon_hare', lv: L + 1 });
         else list.push({ id: Math.random() < 0.65 ? SB.weighted(r.wild) : SB.weighted(r.pool), lv: L });
       }
-      const res = await SB.battle({ title: 'Patrol: ' + r.name, bg: r.bg, waves: [list], canFlee: true, drops: scrollDrop(id === 'bamboo' ? 0 : 0.08), intro: list.some(e => e.id === 'w_moon_hare') ? '✨ A <b class="gold-t">Moon Hare</b> appears! Incredibly rare!' : null });
+      const res = await SB.battle({ coop: SB.coop.ready(), title: 'Patrol: ' + r.name, bg: r.bg, waves: [list], canFlee: true, drops: scrollDrop(id === 'bamboo' ? 0 : 0.08), intro: list.some(e => e.id === 'w_moon_hare') ? '✨ A <b class="gold-t">Moon Hare</b> appears! Incredibly rare!' : null });
       SB.save(); SB.go(WorldMap, id);
     };
     body.querySelector('[data-b]').onclick = async () => {
       m.close();
       const first = r.boss === 'iron_monk' && !SB.flag('monk_done');
-      const res = await SB.battle({ title: bossDef.name, bg: r.bg, music: 'boss', waves: [[{ id: r.boss, lv: r.bossLv }]], canFlee: true, canTame: false, drops: first ? [] : BOSS_DROPS[r.boss], xpMul: 1.2 });
+      // the Iron Monk's first duel teaches a secret talent, so it stays solo
+      const res = await SB.battle({ coop: !first && SB.coop.ready(), title: bossDef.name, bg: r.bg, music: 'boss', waves: [[{ id: r.boss, lv: r.bossLv }]], canFlee: true, canTame: false, drops: first ? [] : BOSS_DROPS[r.boss], xpMul: 1.2 });
+      if (res.result === 'win') SB.flag('boss_' + id, true); // unlocks this region's co-op raid
       if (res.result === 'win' && first) await SB.ironMonkFirst();
+      SB.save(); SB.go(WorldMap, id);
+    };
+    const rb = body.querySelector('[data-raid]');
+    if (rb) rb.onclick = async () => {
+      if (!SB.coop.ready()) { SB.audio.sfx('error'); SB.toast('Raids need a friend in your co-op room. Press <b>👥 Co-op</b> in the village.'); return; }
+      m.close();
+      const res = await SB.battle({ coop: true, raid: true, title: 'RAID · ' + raidDef.name, bg: r.bg, music: 'boss', waves: [[{ id: raid.boss, lv: raid.lv }]], canFlee: true, canTame: false, drops: raid.drops, xpMul: 1.5, goldMul: 1.5,
+        intro: `⚔ <b class="el-fire">${raidDef.name}</b> blocks the way! Fight together!` });
+      if (res.result === 'win') SB.flag('raid_' + id, true);
       SB.save(); SB.go(WorldMap, id);
     };
     const hb = body.querySelector('[data-h]');
