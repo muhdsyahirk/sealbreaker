@@ -328,6 +328,9 @@
   // ============================================================
   // PET DEN
   // ============================================================
+  // a pet's job in battle, e.g. "Guardian: Shields the team and draws attacks"
+  const roleLine = r => { const R = D.PET_ROLES[r]; return R ? `<div class="small-t" style="color:${R.color}">◆ ${R.name} <span class="muted">· ${R.desc}</span></div>` : ''; };
+  const roleName = r => { const R = D.PET_ROLES[r]; return R ? `<span style="color:${R.color}">${R.name}</span>` : ''; };
   function petDen() {
     const m = SB.openModal('Pet Den', '', { cls: 'wide' });
     const draw = () => {
@@ -344,6 +347,7 @@
             <div class="sprite-box" style="width:72px;height:72px">${petImg(p.id, 3)}</div>
             <div class="grow col" style="gap:2px"><div class="row"><b class="grow">${SB.esc(p.nick)}</b><span class="small-t r-${P.rarity}">${P.rarity}</span></div>
               <div class="small-t">${P.name} · Lv ${p.level | 0} · ${elTag(P.el)}</div>
+              ${roleLine(P.role)}
               <div class="bar pet" style="height:8px"><i style="width:${p.xp / D.petXpNeeded(p.level) * 100}%"></i></div>
               <div class="small-t muted">HP ${s.hp} · Pow ${s.pow} · Def ${s.def} · Agi ${s.agi}</div>
               <div class="small-t">${P.moves.map(mv => `<span class="${p.level >= mv.lvl ? '' : 'dim'}">${mv.name}${p.level >= mv.lvl ? '' : ' (Lv ' + mv.lvl + ')'}</span>`).join(' · ')}</div>
@@ -351,7 +355,7 @@
             </div></div>
             <div class="row" style="justify-content:flex-end;margin-top:6px"><button class="btn tiny" data-r="${SB.esc(p.uid)}">Rename</button>${act ? '<span class="el-wind small-t">★ Active</span>' : `<button class="btn tiny gold" data-a="${SB.esc(p.uid)}">Set active</button>`}</div></div>`;
         }).join('') : '<div class="muted">No pets yet. Tame wild creatures in battle!</div>'}
-        ${all.filter(id => !seen.has(id)).map(id => `<div class="card lock row"><div class="sprite-box" style="width:72px;height:72px;filter:brightness(0) invert(1) opacity(.22)">${petImg(id, 3)}</div><div><b>???</b><div class="small-t muted">${D.PETS[id].rarity} · ${Object.entries(D.REGIONS).filter(([, r]) => r.wild.some(([e]) => D.ENEMIES[e].tame === id)).map(([, r]) => r.name).join(', ') || 'Anywhere… rarely'}</div></div></div>`).join('')}
+        ${all.filter(id => !seen.has(id)).map(id => `<div class="card lock row"><div class="sprite-box" style="width:72px;height:72px;filter:brightness(0) invert(1) opacity(.22)">${petImg(id, 3)}</div><div><b>???</b><div class="small-t muted">${D.PETS[id].rarity} · ${roleName(D.PETS[id].role)} · ${Object.entries(D.REGIONS).filter(([, r]) => r.wild.some(([e]) => D.ENEMIES[e].tame === id)).map(([, r]) => r.name).join(', ') || 'Anywhere… rarely'}</div></div></div>`).join('')}
         </div></div>`);
       m.body.appendChild(body);
       body.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { st.petActive = b.dataset.a; SB.save(); SB.audio.sfx('select'); draw(); });
@@ -441,7 +445,8 @@
       m.body.innerHTML = '';
       const body = SB.h(`<div class="col" style="gap:10px;height:430px">
         <div class="row"><div class="muted grow">Pick up to <b class="gold-t">2 allies</b> to bring into battle. They level up with you.</div>
-          <button class="btn small ${st.settings.autoAllies ? 'sel' : ''}" data-auto="1">Allies: ${st.settings.autoAllies ? 'Auto' : 'Manual'}</button></div>
+          <button class="btn small ${st.settings.autoAllies ? 'sel' : ''}" data-auto="1">Allies: ${st.settings.autoAllies ? 'Auto' : 'Manual'}</button>
+          <button class="btn small ${st.settings.autoPet !== false ? 'sel' : ''}" data-autopet="1">Pet: ${st.settings.autoPet !== false ? 'Auto' : 'Manual'}</button></div>
         <div class="grid3 scroll grow" style="align-content:start">${['aoi', 'daichi', 'kenji'].map(id => {
           const a = D.ALLIES[id], un = st.allies.includes(id), on = st.team.includes(id);
           if (!un) return `<div class="card lock col" style="align-items:center;text-align:center"><div class="sprite-box" style="width:100%;height:120px;filter:brightness(0) invert(1) opacity(.22)">${humanImg(a.look, 3, 'al' + id)}</div><b>???</b><div class="small-t muted">Meet them in the story.</div></div>`;
@@ -460,6 +465,7 @@
         SB.audio.sfx('select'); SB.save(); draw();
       });
       body.querySelector('[data-auto]').onclick = () => { st.settings.autoAllies = !st.settings.autoAllies; SB.save(); draw(); };
+      body.querySelector('[data-autopet]').onclick = () => { st.settings.autoPet = st.settings.autoPet === false; SB.save(); draw(); };
     };
     draw();
     m.done.then(() => SB.scene === Village && Village.render());
@@ -480,6 +486,7 @@
       <label class="row"><span style="width:140px">Sound effects</span><input type="range" id="set-sfx" min="0" max="1" step="0.05" value="${+s.sfx || 0}"></label>
       <div class="row"><span style="width:140px">Battle speed</span>${[1, 2, 3].map(v => `<button class="btn small ${s.speed === v ? 'sel' : ''}" data-sp="${v}">${v}x</button>`).join('')}</div>
       <div class="row"><span style="width:140px">Allies in battle</span><button class="btn small ${s.autoAllies ? 'sel' : ''}" data-al="1">Auto</button><button class="btn small ${!s.autoAllies ? 'sel' : ''}" data-al="0">Manual</button></div>
+      <div class="row"><span style="width:140px">Pet in battle</span><button class="btn small ${s.autoPet !== false ? 'sel' : ''}" data-ap="1">Auto</button><button class="btn small ${s.autoPet === false ? 'sel' : ''}" data-ap="0">Manual</button></div>
       <div class="card col" style="gap:6px"><b>Save</b><div class="small-t muted">Your progress saves automatically in this browser${SB.cloud.on ? ' and to your account' : ''}. Copy a save code as a backup, or to move your ninja to another device.</div>
         <div class="row"><button class="btn small" data-a="copy">Copy save code</button><button class="btn small" data-a="title">Back to title</button><button class="btn small red" data-a="wipe">Delete save</button></div>
         <textarea class="code" id="save-code" readonly style="display:none" aria-label="Save code"></textarea></div></div>`, { cls: 'narrow' });
@@ -488,6 +495,7 @@
     b.querySelector('#set-sfx').oninput = e => { s.sfx = +e.target.value; SB.audio.setVolume('sfx', s.sfx); SB.audio.sfx('coin'); };
     b.querySelectorAll('[data-sp]').forEach(x => x.onclick = () => { s.speed = +x.dataset.sp; b.querySelectorAll('[data-sp]').forEach(y => y.classList.toggle('sel', y === x)); });
     b.querySelectorAll('[data-al]').forEach(x => x.onclick = () => { s.autoAllies = x.dataset.al === '1'; b.querySelectorAll('[data-al]').forEach(y => y.classList.toggle('sel', y === x)); });
+    b.querySelectorAll('[data-ap]').forEach(x => x.onclick = () => { s.autoPet = x.dataset.ap === '1'; b.querySelectorAll('[data-ap]').forEach(y => y.classList.toggle('sel', y === x)); });
     b.querySelector('[data-a=copy]').onclick = async () => {
       const code = SB.exportCode(); const ta = b.querySelector('#save-code'); ta.style.display = 'block'; ta.value = code; ta.select();
       try { await navigator.clipboard.writeText(code); SB.toast('Save code copied!'); } catch (e) { SB.toast('Select the code and copy it.'); }
@@ -548,7 +556,7 @@
       <div class="grid2 grow scroll" style="align-content:start;padding-right:6px">
         ${board.map((mi, slot) => { const t = D.MISSIONS[id][mi]; return `<div class="card"><div class="row"><b class="grow">${t.name}</b><span class="gold-t">${'★'.repeat(t.stars)}<span class="dim">${'★'.repeat(3 - t.stars)}</span></span></div>
           <div class="small-t muted">${t.text}</div><div class="row small-t" style="margin-top:4px"><span>${t.waves.length} wave${t.waves.length > 1 ? 's' : ''} · ~Lv ${lvl}</span><span class="grow"></span><button class="btn small gold" data-m="${slot}">Go</button></div></div>`; }).join('')}
-        <div class="card"><div class="row"><b class="grow">🐾 Patrol</b><button class="btn small green" data-p="1">Patrol</button></div><div class="small-t muted">Roam the region and meet wild creatures. Great for taming. Wild here: ${r.wild.map(([e]) => D.PETS[D.ENEMIES[e].tame].name).join(', ')}.</div></div>
+        <div class="card"><div class="row"><b class="grow">🐾 Patrol</b><button class="btn small green" data-p="1">Patrol</button></div><div class="small-t muted">Roam the region and meet wild creatures. Great for taming. Wild here: ${r.wild.map(([e]) => { const P = D.PETS[D.ENEMIES[e].tame]; return `${P.name} (${roleName(P.role)})`; }).join(', ')}.</div></div>
         <div class="card"><div class="row"><b class="grow el-fire">👹 Boss: ${bossDef.name}</b><span class="small-t">Lv ${r.bossLv}</span><button class="btn small red" data-b="1">Challenge</button></div><div class="small-t muted">${id === 'ridge' && !SB.flag('monk_done') ? 'Defeat him to learn a secret talent!' : 'Optional. Drops rare weapons and items.'}</div></div>
         ${hermitReady ? `<div class="card hl"><div class="row"><b class="grow el-shadow">📜 The Hermit's Trial</b><button class="btn small gold" data-h="1">Enter</button></div><div class="small-t muted">The three Shadow Scrolls are pulling you deeper into the grove…</div></div>` : ''}
       </div></div>`);

@@ -23,7 +23,7 @@
     badges: [], rank: 'initiate',
     board: {}, notices: [],
     stats: { battles: 0, wins: 0, tamed: 0, jutsu: 0 },
-    settings: { music: 0.45, sfx: 0.7, speed: 1, autoAllies: true },
+    settings: { music: 0.45, sfx: 0.7, speed: 1, autoAllies: true, autoPet: true },
   });
 
   // ---------------- save / load ----------------
@@ -146,6 +146,8 @@
       sfx: num(set.sfx, base.settings.sfx, 0, 1, false),
       speed: num(set.speed, 1, 1, 3),
       autoAllies: typeof set.autoAllies === 'boolean' ? set.autoAllies : true,
+      // older saves had one switch for allies and pet together: keep what they picked
+      autoPet: typeof set.autoPet === 'boolean' ? set.autoPet : (typeof set.autoAllies === 'boolean' ? set.autoAllies : true),
     };
     return st;
   };

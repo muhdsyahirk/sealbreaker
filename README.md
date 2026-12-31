@@ -25,9 +25,9 @@ You're a fresh academy student with two elements, a sensei, a rival and a lot to
 
 - **Turn-based battles**: agility decides who moves next. Manage chakra, cooldowns and status effects like burn, stun and poison.
 - **Five elements** with weaknesses: 🌊 Water › 🔥 Fire › 🌪️ Wind › 🪨 Earth › ⚡ Lightning › 🌊 Water. Pick **two** at the start and earn a **third** at the Adept Exam.
-- **35 elemental jutsu**, 7 per element, learned at the Academy as you level up.
-- **A squad of four**: you, two ally ninjas and your pet. Allies fight on their own, or you can switch them to manual control.
-- **13 creatures to tame**. Weaken one, then throw a Spirit Charm. Some are rare, and one only shows up at night, by your real clock.
+- **35 elemental jutsu**, 7 per element, learned at the Academy as you level up. Each has its own animation, and every element's ultimate gets a full-screen cut-in.
+- **A squad of four**: you, two ally ninjas and your pet. Allies and pet each fight on their own, or you can switch either one to manual control.
+- **13 creatures to tame**, each with a battle role: Striker, Guardian, Healer, Disruptor, Booster, Hexer or Mystic. Weaken one, then throw a Spirit Charm. Some are rare, and one only shows up at night, by your real clock.
 - **Secret talents**: hidden powers with their own exclusive jutsu. You won't find them by accident.
 - **Exams and badges**: a three-part Adept Exam caps off Chapter 1 at level 40.
 - **Your ninja, your look**: a full character creator, 19 weapons (each adds damage) and 31 cosmetic outfits, back items and accessories.
@@ -89,6 +89,7 @@ screenshots/        images for this README
 ## Roadmap
 
 - [x] **Chapter 1**: Lv 1–40 · The Adept Exam
+- [ ] **Co-op**: team up with a friend, peer to peer, for missions and raid bosses
 - [ ] **Chapter 2**: Lv 41–60 · The next exam
 - [ ] **Chapter 3**: Lv 61–80
 - [ ] **Chapter 4**: Lv 81–100 · A legendary summon

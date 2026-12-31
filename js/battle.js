@@ -102,6 +102,195 @@
         for (let i = 0; i < 3; i++) this.p(x + Math.cos(-1.2 + Math.random() * 2.4) * 40, y + Math.sin(-1.2 + Math.random() * 2.4) * 40, -0.5, 0, 300, cols[i % cols.length], 2, 0);
       });
     }
+    // ---- richer effect building blocks ----
+    glow(x, y, col, r = 16, ms = 400) {
+      return this.add(ms, (ctx, p) => { const a = 1 - p; ctx.fillStyle = col; for (let i = 3; i >= 1; i--) { ctx.globalAlpha = a * 0.16; ctx.beginPath(); ctx.arc(x, y, r * i / 3, 0, 6.283); ctx.fill(); } ctx.globalAlpha = 1; });
+    }
+    charge(x, y, cols, ms = 380) { // particles rush into the caster's hands
+      const life = T(ms);
+      for (let i = 0; i < 16; i++) { const a = Math.random() * 6.283, r = 22 + Math.random() * 16, l = life * (0.75 + Math.random() * 0.25); this.p(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.7, -Math.cos(a) * r / (l / 16), -Math.sin(a) * r * 0.7 / (l / 16), l, cols[i % cols.length], 2, 0); }
+      return this.glow(x, y, cols[0], 12, ms);
+    }
+    converge(x, y, cols, ms = 400) { // chips fly in and lock together
+      const life = T(ms * 0.6);
+      for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283, r = 30; this.p(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.8, -Math.cos(a) * r / (life / 16), -Math.sin(a) * r * 0.8 / (life / 16), life, cols[i % cols.length], 3, 0); }
+      return this.glow(x, y, cols[0], 10, ms);
+    }
+    orb(x0, y0, x1, y1, o = {}) { // glowing projectile with a particle trail
+      const ms = o.ms || 320, cols = o.cols || ['#fff'], size = o.size || 5, arc = o.arc || 0, trail = o.trail == null ? 1 : o.trail;
+      return this.add(ms, (ctx, p) => {
+        const e = o.accel ? p * p : p * p * (3 - 2 * p);
+        const x = x0 + (x1 - x0) * e, y = y0 + (y1 - y0) * e - Math.sin(p * Math.PI) * arc, r = size / 2;
+        ctx.globalAlpha = 0.3; ctx.fillStyle = cols[0]; ctx.beginPath(); ctx.arc(x, y, r * 1.9, 0, 6.283); ctx.fill();
+        ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill();
+        ctx.fillStyle = cols[1] || '#fff'; ctx.beginPath(); ctx.arc(x - r * 0.25, y - r * 0.25, Math.max(1, r * 0.5), 0, 6.283); ctx.fill();
+        for (let i = 0; i < 2; i++) if (Math.random() < trail) this.p(x + (Math.random() - 0.5) * size, y + (Math.random() - 0.5) * size, (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.4 - (o.smoke ? 0.25 : 0), 280 + Math.random() * 240, o.smoke && Math.random() < 0.3 ? '#5a5060' : cols[Math.floor(Math.random() * cols.length)], Math.random() < 0.5 ? 2 : 1, 0);
+      });
+    }
+    explode(x, y, cols, r = 16, o = {}) { // shockwave + flash + burst (+ debris / smoke)
+      this.ring(x, y, cols[0], 3, r * 1.5, 380, 0.6);
+      this.glow(x, y, cols[1] || cols[0], r, 260);
+      this.burst(x, y, cols, o.n || 18, o.spd || 1.7, o.life || 500, o.g == null ? 0.04 : o.g, o.size || 2);
+      if (o.debris) for (let i = 0; i < 8; i++) this.p(x, y, (Math.random() - 0.5) * 3, -1.4 - Math.random() * 1.8, 700, o.debris[i % o.debris.length], 3, 0.12);
+      if (o.smoke) for (let i = 0; i < 7; i++) this.p(x + (Math.random() - 0.5) * 16, y - Math.random() * 8, (Math.random() - 0.5) * 0.3, -0.25 - Math.random() * 0.35, 900, Math.random() < 0.5 ? '#4a4450' : '#6a6270', 3, 0);
+    }
+    splash(x, y, cols) {
+      for (let i = 0; i < 16; i++) { const a = -Math.PI * Math.random(); this.p(x, y, Math.cos(a) * (1 + Math.random() * 1.5), Math.sin(a) * (1.2 + Math.random() * 1.6), 600, cols[i % cols.length], 2, 0.1); }
+      this.ring(x, y + 10, cols[1] || cols[0], 3, 24, 400, 0.4);
+    }
+    line(x0, y0, x1, y1, col, ms = 200) { // a quick cut that draws itself, then fades
+      return this.add(ms, (ctx, p) => { const q = Math.min(1, p * 3); ctx.globalAlpha = 1 - p; ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + (x1 - x0) * q, y0 + (y1 - y0) * q); ctx.stroke(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1; ctx.stroke(); ctx.globalAlpha = 1; });
+    }
+    jaws(x, y, col, ms = 220) { // a snapping bite
+      return this.add(ms, (ctx, p) => {
+        const g = 12 * (1 - Math.min(1, p * 2.2)); ctx.globalAlpha = 1 - p * 0.7; ctx.strokeStyle = col; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(x, y - g + 10, 12, Math.PI + 0.35, -0.35); ctx.stroke();
+        ctx.beginPath(); ctx.arc(x, y + g - 10, 12, 0.35, Math.PI - 0.35); ctx.stroke();
+        ctx.fillStyle = '#fff'; for (let i = -1; i <= 1; i++) { ctx.fillRect(x + i * 6 - 1, y - g - 2, 2, 4); ctx.fillRect(x + i * 6 - 1, y + g - 2, 2, 4); }
+        ctx.globalAlpha = 1;
+      });
+    }
+    trail(u, cols, ms = 200) { return this.add(ms, () => { for (let i = 0; i < 2; i++) this.p(u.x + u.ox + (Math.random() - 0.5) * 10, u.y + u.oy - 10 - Math.random() * 30, 0, -0.2, 260, cols[Math.floor(Math.random() * cols.length)], 2, 0); }); }
+    sparkle(x, y, cols, ms = 300) { // crackling electricity around a point
+      return this.add(ms, (ctx, p) => {
+        ctx.strokeStyle = cols[0]; ctx.lineWidth = 1; ctx.globalAlpha = 1 - p * 0.5;
+        for (let k = 0; k < 2; k++) { const a = Math.random() * 6.283, r = 8 + Math.random() * 10; let px = x + Math.cos(a) * 4, py = y + Math.sin(a) * 4; ctx.beginPath(); ctx.moveTo(px, py); for (let i = 0; i < 3; i++) { px += Math.cos(a) * r / 3 + (Math.random() - 0.5) * 5; py += Math.sin(a) * r / 3 + (Math.random() - 0.5) * 5; ctx.lineTo(px, py); } ctx.stroke(); }
+        ctx.globalAlpha = 1; if (Math.random() < 0.5) this.p(x + (Math.random() - 0.5) * 20, y + (Math.random() - 0.5) * 20, 0, 0, 160, cols[1] || '#fff', 1, 0);
+      });
+    }
+    shadowGrow(x, y, r, ms) { return this.add(ms, (ctx, p) => { const k = 0.3 + 0.7 * p; ctx.globalAlpha = 0.45 * p; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(x, y, r * k, r * 0.25 * k, 0, 0, 6.283); ctx.fill(); ctx.globalAlpha = 1; }); }
+    screenSlash(dir, ms = 260) { // one giant cut across the whole battlefield
+      const x0 = dir > 0 ? 200 : 280, y0 = 20, x1 = dir > 0 ? 470 : 10, y1 = 240;
+      return this.add(ms, (ctx, p) => { const q = Math.min(1, p * 2.5); ctx.globalAlpha = p > 0.6 ? (1 - p) / 0.4 : 1; ctx.strokeStyle = '#d8ffe8'; ctx.lineWidth = 2 + 4 * Math.sin(p * Math.PI); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + (x1 - x0) * q, y0 + (y1 - y0) * q); ctx.stroke(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.stroke(); ctx.globalAlpha = 1; });
+    }
+    blade(x0, y0, x1, y1, cols, ms = 220) { // a flying crescent of wind
+      const dir = Math.sign(x1 - x0) || 1, c = dir > 0 ? 0 : Math.PI;
+      return this.add(ms, (ctx, p) => {
+        const x = x0 + (x1 - x0) * p, y = y0 + (y1 - y0) * p;
+        ctx.strokeStyle = cols[0]; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x - dir * 6, y, 10, c - 1.1, c + 1.1); ctx.stroke();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.stroke();
+        if (Math.random() < 0.8) this.p(x - dir * 6, y + (Math.random() - 0.5) * 18, -dir * 0.6, 0, 220, cols[Math.floor(Math.random() * cols.length)], 1, 0);
+      });
+    }
+    tornado(x0, x1, yBase, cols, ms = 600, h = 50) {
+      return this.add(ms, (ctx, p) => {
+        const x = x0 + (x1 - x0) * Math.min(1, p * 1.4), a = p < 0.15 ? p / 0.15 : p > 0.8 ? (1 - p) / 0.2 : 1;
+        ctx.globalAlpha = a * 0.85; ctx.lineWidth = 2;
+        for (let i = 0; i < 10; i++) { const t = i / 9, y = yBase - t * h, rw = 4 + t * 16, wob = Math.sin(SB.time / 40 + i) * 3 * t; ctx.strokeStyle = cols[i % 2]; ctx.beginPath(); ctx.ellipse(x + wob, y, rw, rw * 0.3, 0, 0, 6.283); ctx.stroke(); }
+        ctx.globalAlpha = 1;
+        if (Math.random() < 0.8) this.p(x + (Math.random() - 0.5) * 30, yBase - Math.random() * h, (Math.random() - 0.5) * 1.5, -0.5, 300, cols[Math.floor(Math.random() * cols.length)], 2, 0);
+      });
+    }
+    waveWall(x0, x1, yBase, h, cols, ms = 700) { // a crashing tidal wave
+      const dir = Math.sign(x1 - x0);
+      return this.add(ms, (ctx, p) => {
+        const x = x0 + (x1 - x0) * p; ctx.globalAlpha = p > 0.85 ? (1 - p) / 0.15 : 0.92;
+        for (let i = 0; i < 46; i++) { const xx = x - dir * i * 3, prof = Math.sin(Math.min(Math.PI, (i / 46) * Math.PI * 1.1 + 0.3)), hh = h * Math.max(0, prof) * (0.85 + 0.15 * Math.sin(SB.time / 80 + i)); ctx.fillStyle = i < 3 ? (cols[2] || '#fff') : i % 5 === 0 ? cols[1] : cols[0]; ctx.fillRect(Math.round(xx), Math.round(yBase - hh), 3, Math.round(hh)); }
+        ctx.globalAlpha = 1;
+        for (let i = 0; i < 3; i++) this.p(x + (Math.random() - 0.5) * 6, yBase - h * Math.random(), dir * (0.5 + Math.random()), -1 - Math.random(), 500, Math.random() < 0.5 ? '#ffffff' : cols[1], 2, 0.06);
+      });
+    }
+    dragon(x0, x1, yMid, cols, ms = 900) { // a serpent of fire sweeping across the field
+      const hist = [], dir = Math.sign(x1 - x0);
+      return this.add(ms, (ctx, p) => {
+        const x = x0 + (x1 - x0) * p, y = yMid + Math.sin(p * 9) * 26;
+        hist.unshift([x, y]); if (hist.length > 44) hist.pop();
+        for (let i = hist.length - 1; i >= 0; i -= 2) { const [hx, hy] = hist[i], r = (1 - i / 44) * 10 + 2; ctx.fillStyle = cols[(i >> 1) % 3]; ctx.beginPath(); ctx.arc(hx, hy, r, 0, 6.283); ctx.fill(); }
+        ctx.fillStyle = cols[2] || '#ffe06a'; ctx.beginPath(); ctx.arc(x + dir * 4, y, 12, 0, 6.283); ctx.fill();
+        ctx.fillStyle = cols[0]; ctx.fillRect(Math.round(x - dir * 4), Math.round(y - 15), 3, 7); ctx.fillRect(Math.round(x + dir * 2), Math.round(y - 16), 3, 7);
+        ctx.fillRect(Math.round(x + dir * 10), Math.round(y + 2), dir * 8, 3);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(x + dir * 8 - 1), Math.round(y - 5), 3, 3);
+        for (let i = 0; i < 4; i++) this.p(x + (Math.random() - 0.5) * 16, y + (Math.random() - 0.5) * 16, -dir * Math.random(), -0.4 - Math.random() * 0.6, 500, cols[Math.floor(Math.random() * cols.length)], 2, 0);
+      });
+    }
+    spikes(x, y, cols, ms = 500, h = 30, n = 5) { // stone spikes burst out of the ground
+      const sp = Array.from({ length: n }, (_, i) => ({ dx: (i - (n - 1) / 2) * 9 + (Math.random() - 0.5) * 4, hh: h * (0.6 + Math.random() * 0.5), d: Math.random() * 0.25 }));
+      return this.add(ms, (ctx, p) => {
+        const out = p > 0.75 ? 1 - (p - 0.75) / 0.25 : 1;
+        for (const s of sp) {
+          const hh = s.hh * SB.clamp((p - s.d) / 0.3, 0, 1) * out; if (hh < 1) continue;
+          ctx.fillStyle = cols[0]; ctx.beginPath(); ctx.moveTo(x + s.dx - 5, y); ctx.lineTo(x + s.dx, y - hh); ctx.lineTo(x + s.dx + 5, y); ctx.fill();
+          ctx.fillStyle = cols[2] || '#e8c890'; ctx.beginPath(); ctx.moveTo(x + s.dx - 1, y); ctx.lineTo(x + s.dx, y - hh); ctx.lineTo(x + s.dx + 2, y); ctx.fill();
+        }
+      });
+    }
+    cracks(x, y, col, ms = 600, len = 40) { // the ground splits open
+      const lines = Array.from({ length: 5 }, () => { const a = Math.random() * 6.283, pts = [[0, 0]]; let cx = 0, cy = 0; for (let i = 0; i < 4; i++) { cx += Math.cos(a + (Math.random() - 0.5)) * len / 4; cy += Math.sin(a + (Math.random() - 0.5)) * len / 4 * 0.35; pts.push([cx, cy]); } return pts; });
+      return this.add(ms, (ctx, p) => {
+        ctx.globalAlpha = p > 0.7 ? (1 - p) / 0.3 : 1; ctx.strokeStyle = col; ctx.lineWidth = 2;
+        for (const l of lines) { ctx.beginPath(); l.slice(0, Math.max(2, Math.ceil(l.length * Math.min(1, p * 2.5)))).forEach(([dx, dy], i) => i ? ctx.lineTo(x + dx, y + dy) : ctx.moveTo(x + dx, y + dy)); ctx.stroke(); }
+        ctx.globalAlpha = 1;
+      });
+    }
+    bubble(x, y, r, cols, ms = 600) { // a wobbling sphere of water
+      return this.add(ms, (ctx, p) => {
+        const a = p > 0.75 ? (1 - p) / 0.25 : 1, rr = r * Math.min(1, p * 3) * (1 + 0.06 * Math.sin(SB.time / 60));
+        ctx.globalAlpha = 0.3 * a; ctx.fillStyle = cols[0]; ctx.beginPath(); ctx.ellipse(x, y, rr, rr * 0.95, 0, 0, 6.283); ctx.fill();
+        ctx.globalAlpha = 0.9 * a; ctx.strokeStyle = cols[1]; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.fillRect(Math.round(x - rr * 0.45), Math.round(y - rr * 0.5), 3, 3);
+        ctx.globalAlpha = 1; if (p > 0.75 && Math.random() < 0.5) this.p(x + (Math.random() - 0.5) * r * 2, y + (Math.random() - 0.5) * r * 2, Math.random() - 0.5, Math.random() - 0.5, 300, cols[1], 2, 0.05);
+      });
+    }
+    whirl(x, y, cols, r = 30, ms = 700) { // a whirlpool spinning on the ground
+      return this.add(ms, (ctx, p) => {
+        ctx.globalAlpha = p < 0.2 ? p / 0.2 : p > 0.8 ? (1 - p) / 0.2 : 1; ctx.lineWidth = 2;
+        for (let i = 0; i < 4; i++) { const rr = r * (1 - i * 0.22), off = SB.time / 90 * (1 + i * 0.4); ctx.strokeStyle = cols[i % cols.length]; ctx.beginPath(); ctx.ellipse(x, y, rr, rr * 0.3, 0, off, off + 4.2); ctx.stroke(); }
+        ctx.globalAlpha = 1;
+        if (Math.random() < 0.8) { const an = Math.random() * 6.283; this.p(x + Math.cos(an) * r, y + Math.sin(an) * r * 0.3, -Math.cos(an) * 0.6, -0.6 - Math.random() * 0.6, 500, cols[Math.floor(Math.random() * cols.length)], 2, 0); }
+      });
+    }
+    cloud(x, y, w, ms = 700) { // a rain cloud gathers overhead
+      return this.add(ms, (ctx, p) => {
+        ctx.globalAlpha = 0.85 * (p < 0.2 ? p / 0.2 : p > 0.8 ? (1 - p) / 0.2 : 1);
+        ctx.fillStyle = '#5a6a8a'; for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc(x - w / 2 + i * w / 4, y + (i % 2) * 3, 9 + (i % 2) * 3, 0, 6.283); ctx.fill(); }
+        ctx.fillStyle = '#8a9aba'; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(x - w / 2 + 6 + i * w / 4, y - 4, 7, 0, 6.283); ctx.fill(); }
+        ctx.globalAlpha = 1;
+      });
+    }
+    rain(x, y, w, cols, ms = 600) { return this.add(ms, () => { for (let i = 0; i < 3; i++) this.p(x + (Math.random() - 0.5) * w, y, 0, 3 + Math.random(), 380, cols[i % 2], 2, 0.05); }); }
+    wallRise(x, yBot, h, cols, ms = 900) { // a stone wall shoots up between the teams
+      return this.add(ms, (ctx, p) => {
+        const hh = h * Math.min(1, p * 4); ctx.globalAlpha = p > 0.7 ? (1 - p) / 0.3 : 1;
+        for (let i = 0; i < hh; i += 8) { const row = i / 8, off = row % 2 ? 0 : 4; ctx.fillStyle = cols[row % 2 ? 0 : 1]; ctx.fillRect(x - 12 + off, yBot - i - 8, 16, 7); ctx.fillStyle = cols[2]; ctx.fillRect(x - 12 + off, yBot - i - 8, 16, 1); }
+        ctx.globalAlpha = 1; if (p < 0.3 && Math.random() < 0.6) this.p(x + (Math.random() - 0.5) * 20, yBot, (Math.random() - 0.5) * 1.5, -1 - Math.random(), 500, cols[0], 2, 0.08);
+      });
+    }
+    streaks(x0, x1, yTop, yBot, cols, ms = 500) { // wind lines rushing past
+      const L = Array.from({ length: 12 }, () => ({ y: yTop + Math.random() * (yBot - yTop), d: Math.random() * 0.5, len: 20 + Math.random() * 30, c: cols[Math.floor(Math.random() * cols.length)] })), dir = Math.sign(x1 - x0);
+      return this.add(ms, (ctx, p) => { for (const l of L) { const q = (p - l.d) / 0.5; if (q < 0 || q > 1) continue; const x = x0 + (x1 - x0) * q; ctx.globalAlpha = Math.sin(q * Math.PI); ctx.fillStyle = l.c; ctx.fillRect(Math.round(dir > 0 ? x - l.len : x), Math.round(l.y), Math.round(l.len), 1); } ctx.globalAlpha = 1; });
+    }
+    arcwave(x, y, dir, cols, ms = 420, n = 3) { // sound waves rolling outward
+      const c = dir > 0 ? 0 : Math.PI;
+      return this.add(ms, (ctx, p) => { ctx.lineWidth = 2; for (let i = 0; i < n; i++) { const q = p - i * 0.15; if (q <= 0) continue; ctx.globalAlpha = Math.max(0, 1 - q); ctx.strokeStyle = cols[i % cols.length]; ctx.beginPath(); ctx.arc(x, y, 10 + q * 220, c - 0.5, c + 0.5); ctx.stroke(); } ctx.globalAlpha = 1; });
+    }
+    aura(u, cols, ms = 600) { // energy hugging a fighter's body
+      return this.add(ms, (ctx, p) => {
+        const m = metrics(u.img), h = (m.bot - m.top) * u.scale, w = u.img.width * u.scale * 0.5;
+        for (let i = 0; i < 3; i++) this.p(u.x + u.ox + (Math.random() - 0.5) * w, u.y - Math.random() * h, (Math.random() - 0.5) * 0.2, -0.8 - Math.random() * 0.8, 380, cols[Math.floor(Math.random() * cols.length)], 2, 0);
+        ctx.globalAlpha = 0.18 * Math.sin(p * Math.PI); ctx.fillStyle = cols[0]; ctx.beginPath(); ctx.ellipse(u.x + u.ox, u.y - h / 2, w * 0.9, h * 0.65, 0, 0, 6.283); ctx.fill(); ctx.globalAlpha = 1;
+      });
+    }
+    ghost(u, x, y, ms = 400, dx = 0) { // a dark afterimage of a fighter
+      return this.add(ms, (ctx, p) => { const s = u.scale, m = metrics(u.img), w = u.img.width * s; G.draw(ctx, G.dark(u.img), x - w / 2 + dx * Math.min(1, p * 3), y - (m.bot + 1) * s, s, u.flip, 0.5 * (1 - p)); });
+    }
+    smog(x, y, w, h, cols, ms = 900) { // billowing smoke that swells and drifts
+      const puffs = Array.from({ length: 9 }, () => ({ dx: (Math.random() - 0.5) * w, dy: (Math.random() - 0.5) * h, r: 6 + Math.random() * 7, d: Math.random() * 0.3, c: cols[Math.floor(Math.random() * cols.length)] }));
+      return this.add(ms, (ctx, p) => {
+        for (const f of puffs) { const q = SB.clamp((p - f.d) / 0.35, 0, 1); if (!q) continue; ctx.globalAlpha = 0.75 * (p > 0.7 ? (1 - p) / 0.3 : 1); ctx.fillStyle = f.c; ctx.beginPath(); ctx.arc(x + f.dx + p * 6, y + f.dy - p * 8, f.r * (0.4 + 0.6 * q), 0, 6.283); ctx.fill(); }
+        ctx.globalAlpha = 1; if (Math.random() < 0.5) this.p(x + (Math.random() - 0.5) * w, y + (Math.random() - 0.5) * h, 0, -0.5, 400, '#ff6a2a', 1, 0);
+      });
+    }
+    bang(x, y, ms = 600, k = 1) { // a red "!" that pops up
+      return this.add(ms, (ctx, p) => { const s = k * (p < 0.15 ? p / 0.15 * 1.3 : p < 0.3 ? 1.3 - (p - 0.15) / 0.15 * 0.3 : 1); ctx.globalAlpha = p > 0.75 ? (1 - p) / 0.25 : 1; ctx.fillStyle = '#ff5a5a'; ctx.fillRect(Math.round(x - 2 * s), Math.round(y - 10 * s), Math.max(1, Math.round(4 * s)), Math.max(1, Math.round(7 * s))); ctx.fillRect(Math.round(x - 2 * s), Math.round(y - 1 * s), Math.max(1, Math.round(4 * s)), Math.max(1, Math.round(3 * s))); ctx.globalAlpha = 1; });
+    }
+    darken(ms, alpha = 0.55, col = '#05060f') { return this.add(ms, (ctx, p) => { ctx.globalAlpha = alpha * (p < 0.15 ? p / 0.15 : p > 0.8 ? (1 - p) / 0.2 : 1); ctx.fillStyle = col; ctx.fillRect(0, 0, 480, 270); ctx.globalAlpha = 1; }); }
+    ribbon(x0, y0, x1, y1, cols, ms = 260, bend = 30, w = 4) { // a stream that lashes out from the caster
+      return this.add(ms, (ctx, p) => {
+        const ext = Math.min(1, p * 1.6), cx = (x0 + x1) / 2, cy = Math.min(y0, y1) - bend, n = 14;
+        ctx.globalAlpha = p > 0.6 ? 1 - (p - 0.6) / 0.4 : 1;
+        const draw = (col, lw) => { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); for (let i = 0; i <= n * ext; i++) { const t = i / n, x = (1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * cx + t * t * x1, y = (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * cy + t * t * y1 + Math.sin(t * 12 + p * 20) * 1.5; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); };
+        draw(cols[0], w + 2); draw(cols[1] || '#fff', Math.max(1, w - 2)); ctx.globalAlpha = 1;
+      });
+    }
     update(dt) {
       const k = dt / 16;
       for (const p of this.parts) { p.x += p.vx * k; p.y += p.vy * k; p.vy += p.g * k; p.life -= dt; }
@@ -191,6 +380,15 @@
       const u = this.mk({ side: 'E', kind: 'enemy', id: def.id, edef: def, name: def.name, el: def.el, level: lv, stats, skills: def.skills.slice(), img, scale, flip: !def.sprite.c, slot,
         boss: !!def.boss, tame: def.tame || null });
       u.x = slot[0]; u.y = slot[1];
+      // two of the same enemy? call them "Marsh Toad A" and "Marsh Toad B" so you can tell them apart
+      u.baseName = def.name;
+      const same = this.units.filter(x => x.side === 'E' && x.baseName === def.name), alive = same.filter(x => !x.dead);
+      if (alive.length) {
+        const used = new Set(same.map(x => x.letter).filter(Boolean));
+        const next = () => { for (const L of 'ABCDEFGHIJKL') if (!used.has(L)) { used.add(L); return L; } return '?'; };
+        for (const x of alive) if (!x.letter) { x.letter = next(); x.name = def.name + ' ' + x.letter; }
+        u.letter = next(); u.name = def.name + ' ' + u.letter;
+      }
       if (def.boss && !this.bossUnit) this.bossUnit = u;
       if (this.cfg.tameTutorial && def.tame) u.minHP = Math.ceil(stats.hp * 0.15);
       u.ct = (this.now || 0) + 100 / speedOf(u) * SB.rand(0.3, 1.0);
@@ -205,6 +403,22 @@
     update(dt) {
       this.fx.update(dt);
       for (const u of this.units) if (u.flash > 0) u.flash = Math.max(0, u.flash - dt / 260);
+      // ongoing status effects you can see: burning, poisoned, slowed, powered up...
+      for (const u of this.units) {
+        if (u.dead || !u.st.length || u.alpha < 0.5) continue;
+        u._sfx = (u._sfx || 0) + dt; if (u._sfx < 110) continue; u._sfx = 0;
+        const m = metrics(u.img), h = (m.bot - m.top) * u.scale, w = u.img.width * u.scale * 0.35, x = u.x + u.ox, R = () => (Math.random() - 0.5) * w * 2, F = this.fx;
+        for (const s of u.st) {
+          if (s.t === 'burn') for (let i = 0; i < 3; i++) F.p(x + R(), u.y - Math.random() * h * 0.8, (Math.random() - 0.5) * 0.2, -0.6 - Math.random() * 0.6, 480, ['#ff6a2a', '#ffb03a', '#ffe06a'][i], i ? 2 : 3, 0);
+          else if (s.t === 'poison') for (let i = 0; i < 2; i++) F.p(x + R(), u.y - Math.random() * h * 0.7, (Math.random() - 0.5) * 0.15, -0.35, 650, i ? '#5a8a2a' : '#b0f060', i ? 2 : 3, 0);
+          else if (s.t === 'slow') { if (Math.random() < 0.4) F.p(x + R(), u.y - h * (0.5 + Math.random() * 0.4), 0, 0.5, 500, '#3fa7ff', 1, 0.02); }
+          else if (s.t === 'weaken') { if (Math.random() < 0.4) F.p(x + R(), u.y - h * Math.random(), 0, 0.35, 500, '#8a6ab0', 2, 0); }
+          else if (s.t === 'haste') { if (Math.random() < 0.5) F.p(x + (u.side === 'P' ? -w : w), u.y - Math.random() * h, u.side === 'P' ? -1.6 : 1.6, 0, 260, '#d8ffe8', 1, 0); }
+          else if (s.t === 'power') { if (Math.random() < 0.5) F.p(x + R(), u.y - Math.random() * h * 0.6, 0, -0.9, 380, '#ff5a3a', 1, 0); }
+          else if (s.t === 'critup') { if (Math.random() < 0.3) F.p(x + R(), u.y - Math.random() * h, 0, -0.3, 300, '#ffd860', 1, 0); }
+          else if (s.t === 'regen') { if (Math.random() < 0.35) F.p(x + R(), u.y - Math.random() * h * 0.6, 0, -0.5, 500, '#5bd16b', 2, 0); }
+        }
+      }
     }
     draw(ctx) {
       ctx.drawImage(SB.bg.get(this.bgName), 0, 0);
@@ -213,7 +427,19 @@
       for (const u of list) this.drawUnit(ctx, u);
       this.fx.draw(ctx);
       for (const u of list) if (!u.dead && u.alpha > 0.5) this.drawBars(ctx, u);
-      if (this.targeting) for (const u of this.targeting.list) { const m = metrics(u.img); const y = u.y - (m.bot - m.top) * u.scale - 16 + Math.sin(SB.time / 150) * 2; ctx.fillStyle = '#ffd860'; ctx.fillRect(u.x - 3, y, 7, 3); ctx.fillRect(u.x - 1, y + 3, 3, 3); }
+      if (this.targeting) for (const u of this.targeting.list) {
+        if (u.dead) continue;
+        const m = metrics(u.img), hov = this.hoverT === u, x = Math.round(u.x + u.ox);
+        const y = Math.round(u.y - (m.bot - m.top) * u.scale - (hov ? 24 : 16) + Math.sin(SB.time / (hov ? 90 : 150)) * (hov ? 3 : 2));
+        ctx.globalAlpha = this.hoverT && !hov ? 0.3 : 1;
+        if (hov) {
+          ctx.fillStyle = '#000'; ctx.fillRect(x - 8, y - 1, 17, 5); ctx.fillRect(x - 6, y + 4, 13, 3); ctx.fillRect(x - 4, y + 7, 9, 3); ctx.fillRect(x - 2, y + 10, 5, 3);
+          ctx.fillStyle = '#ff5a5a'; ctx.fillRect(x - 7, y, 15, 3); ctx.fillRect(x - 5, y + 3, 11, 3); ctx.fillRect(x - 3, y + 6, 7, 3); ctx.fillRect(x - 1, y + 9, 3, 3);
+          ctx.globalAlpha = 0.55 + 0.35 * Math.sin(SB.time / 120); ctx.strokeStyle = '#ff5a5a'; ctx.lineWidth = 1;
+          const sw = Math.max(16, u.img.width * u.scale * 0.3); ctx.beginPath(); ctx.ellipse(x, u.y + 1, sw, 5, 0, 0, 6.283); ctx.stroke();
+        } else { ctx.fillStyle = '#ffd860'; ctx.fillRect(x - 3, y, 7, 3); ctx.fillRect(x - 1, y + 3, 3, 3); }
+        ctx.globalAlpha = 1;
+      }
     }
     drawUnit(ctx, u) {
       const s = u.scale, m = metrics(u.img), w = u.img.width * s;
@@ -225,6 +451,8 @@
       G.draw(ctx, u.img, x, y, s, u.flip, u.alpha * (u.dead ? 0.6 : 1));
       if (u.flash > 0) G.draw(ctx, G.white(u.img), x, y, s, u.flip, u.flash * u.alpha);
       if (has(u, 'clone')) { G.draw(ctx, G.dark(u.img), x - 10 * (u.side === 'P' ? 1 : -1), y, s, u.flip, 0.35); }
+      if (!u.dead && has(u, 'stun')) { const hy = u.y - (m.bot - m.top) * s + u.oy + 4; for (let i = 0; i < 3; i++) { const a = SB.time / 220 + i * 2.094, sx = Math.round(u.x + u.ox + Math.cos(a) * 12), sy = Math.round(hy + Math.sin(a) * 3); ctx.fillStyle = '#000'; ctx.fillRect(sx - 3, sy - 1, 7, 3); ctx.fillRect(sx - 1, sy - 3, 3, 7); ctx.fillStyle = i % 2 ? '#ffe14d' : '#ffffff'; ctx.fillRect(sx - 2, sy, 5, 1); ctx.fillRect(sx, sy - 2, 1, 5); ctx.fillRect(sx - 1, sy - 1, 3, 3); } }
+      if (!u.dead && has(u, 'taunt')) { const hy = u.y - (m.bot - m.top) * s + u.oy - 20 + Math.sin(SB.time / 160) * 1.5; ctx.fillStyle = '#ff5a5a'; ctx.fillRect(Math.round(u.x + u.ox + 18), Math.round(hy), 3, 6); ctx.fillRect(Math.round(u.x + u.ox + 18), Math.round(hy + 7), 3, 2); }
       if (has(u, 'shield') && !u.dead) { ctx.globalAlpha = 0.35 + 0.1 * Math.sin(SB.time / 200); ctx.strokeStyle = '#d8e0ff'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(u.x + u.ox, u.y - (m.bot - m.top) * s / 2, w * 0.4, (m.bot - m.top) * s * 0.6, 0, 0, 6.283); ctx.stroke(); ctx.globalAlpha = 1; }
     }
     drawBars(ctx, u) {
@@ -249,18 +477,20 @@
         <div class="b-log" style="opacity:0;top:98px"></div>
         <div class="wave panel soft" style="pointer-events:none"></div>
         <div class="b-tools" style="pointer-events:auto">
-          <button class="btn tiny" data-t="auto">Auto: Off</button><button class="btn tiny" data-t="speed">Speed 1x</button><button class="btn tiny" data-t="allies">Allies: Auto</button></div>
+          <button class="btn tiny" data-t="auto">Auto: Off</button><button class="btn tiny" data-t="speed">Speed 1x</button><button class="btn tiny" data-t="allies">Allies: Auto</button><button class="btn tiny" data-t="pet">Pet: Auto</button></div>
         <div class="tgts" style="position:absolute;inset:0;pointer-events:none"></div>
         <div class="b-bottom" style="pointer-events:auto"><div class="b-party panel"></div><div class="b-actions panel"><div class="hint"></div><div class="acts"></div></div></div>
       </div>`);
       SB.ui.appendChild(ui); this.ui = ui;
       this.el = { tl: ui.querySelector('.tl'), log: ui.querySelector('.b-log'), wave: ui.querySelector('.wave'), party: ui.querySelector('.b-party'), hint: ui.querySelector('.hint'), acts: ui.querySelector('.acts'), tgts: ui.querySelector('.tgts'), boss: ui.querySelector('.b-boss') };
       const tb = ui.querySelector('.b-tools');
-      tb.querySelector('[data-t=auto]').onclick = e => { this.auto = !this.auto; e.target.textContent = 'Auto: ' + (this.auto ? 'On' : 'Off'); e.target.classList.toggle('sel', this.auto); if (this.auto && this.pending) { const u = this.pendingUnit; this.cancelInput(); this.pending(this.aiAct(u)); } };
+      tb.querySelector('[data-t=auto]').onclick = e => { this.auto = !this.auto; e.target.textContent = 'Auto: ' + (this.auto ? 'On' : 'Off'); e.target.classList.toggle('sel', this.auto); if (this.auto && this.pending) { const go = this.pending, u = this.pendingUnit; go(this.aiAct(u)); } }; // go() clears the menu itself
       tb.querySelector('[data-t=speed]').onclick = e => { const s = SB.state.settings; s.speed = s.speed >= 3 ? 1 : s.speed + 1; e.target.textContent = 'Speed ' + s.speed + 'x'; };
       tb.querySelector('[data-t=allies]').onclick = e => { const s = SB.state.settings; s.autoAllies = !s.autoAllies; e.target.textContent = 'Allies: ' + (s.autoAllies ? 'Auto' : 'Manual'); };
       tb.querySelector('[data-t=speed]').textContent = 'Speed ' + SB.state.settings.speed + 'x';
       tb.querySelector('[data-t=allies]').textContent = 'Allies: ' + (SB.state.settings.autoAllies ? 'Auto' : 'Manual');
+      tb.querySelector('[data-t=pet]').onclick = e => { const s = SB.state.settings; s.autoPet = s.autoPet === false; e.target.textContent = 'Pet: ' + (s.autoPet ? 'Auto' : 'Manual'); };
+      tb.querySelector('[data-t=pet]').textContent = 'Pet: ' + (SB.state.settings.autoPet !== false ? 'Auto' : 'Manual');
       this.keyOff = SB.onKey(e => this.onKey(e));
     }
     say(text, ms = 1100) {
@@ -296,7 +526,7 @@
       if (e.key.toLowerCase() === 'a') { const b = this.el.acts.querySelector('[data-a=strike]'); if (b) { b.click(); return true; } }
       return false;
     }
-    cancelInput() { this.pending = null; this.targeting = null; this.el.tgts.innerHTML = ''; this.el.acts.innerHTML = ''; this.el.hint.textContent = ''; }
+    cancelInput() { this.pending = null; this.targeting = null; this.hoverT = null; this.el.tgts.innerHTML = ''; this.el.acts.innerHTML = ''; this.el.hint.textContent = ''; }
     canTame() { return this.cfg.canTame !== false && ((SB.state.items.charm || 0) + (SB.state.items.mooncharm || 0)) > 0; }
     playerInput(u) {
       return new Promise(res => {
@@ -305,7 +535,7 @@
       });
     }
     mainMenu(u) {
-      this.back = null; this.targeting = null; this.el.tgts.innerHTML = '';
+      this.back = null; this.targeting = null; this.hoverT = null; this.el.tgts.innerHTML = '';
       const skills = unitSkills(u);
       const isPet = u.kind === 'pet';
       this.el.hint.innerHTML = `<b class="gold-t">${SB.esc(u.name)}</b>'s turn. ${isPet ? 'Choose a move.' : 'Choose a jutsu (keys 1–8) or Strike (A).'}`;
@@ -313,7 +543,7 @@
         const cd = u.cds[s.id] || 0, ok = usable(u, s);
         const col = (D.ELEMENTS[s.el] || {}).color || (s.el === 'shadow' ? '#b07cff' : s.el === 'iron' ? '#c8ced8' : '#a9b0d6');
         return `<button class="jbtn ${ok ? '' : 'off'}" data-j="${s.id}" title="${SB.esc(s.desc || '')}"><span class="eb" style="background:${col}"></span>
-          ${SB.esc(s.name)}<small>${isPet ? (s.tgt === 'enemy' ? 'Single' : s.tgt === 'enemies' ? 'All foes' : 'Support') : (s.cp ? s.cp + ' CP' : 'Free')}${cd > 0 ? '' : ''}</small>${cd > 0 ? `<span class="cd">⟳${cd}</span>` : ''}</button>`;
+          ${SB.esc(s.name)}<small>${isPet ? (s.tgt === 'enemy' ? 'Single' : s.tgt === 'enemies' ? 'All foes' : s.tgt === 'random' ? 'Random foes' : 'Support') : (s.cp ? s.cp + ' CP' : 'Free')}${cd > 0 ? '' : ''}</small>${cd > 0 ? `<span class="cd">⟳${cd}</span>` : ''}</button>`;
       };
       const tameOk = this.canTame() && this.alive('E').some(e => e.tame) && u.kind === 'player';
       const items = Object.keys(SB.state.items).filter(k => D.ITEMS[k] && D.ITEMS[k].battle && SB.state.items[k] > 0);
@@ -333,7 +563,7 @@
       if (A('tame')) A('tame').onclick = () => this.tameMenu(u);
     }
     chooseTarget(u, s) {
-      const need = s.tgt === 'enemy' ? 'foe' : (s.tgt === 'ally' ? 'friend' : null);
+      const need = s.tgt === 'enemy' ? 'foe' : (s.tgt === 'ally' || s.tgt === 'lowally' ? 'friend' : null);
       if (!need) { this.pending({ type: 'skill', skill: s }); return; }
       const list = need === 'foe' ? this.foes(u) : this.friends(u);
       if (list.length === 1) { this.pending({ type: 'skill', skill: s, target: list[0] }); return; }
@@ -347,7 +577,12 @@
         const em = s && s.el && t.side === 'E' ? D.elMult(s.el, t.el) : 1, ok = !filter || filter(t);
         return `<button class="btn small ${ok ? '' : 'off'}" data-i="${i}">${SB.esc(t.name)} <span class="small-t ${t.hp / t.maxHP < 0.35 ? 'el-fire' : 'muted'}">${Math.round(t.hp / t.maxHP * 100)}%</span>${em > 1 ? ' <span class="el-wind small-t">WEAK</span>' : em < 1 ? ' <span class="muted small-t">resist</span>' : ''}</button>`;
       }).join('')}<button class="btn small red" data-b="1">Back</button></div>`;
-      this.el.acts.querySelectorAll('[data-i]').forEach(b => b.onclick = () => cb(list[+b.dataset.i]));
+      const hover = i => { // point a big arrow at whoever you're about to pick
+        this.hoverT = i == null ? null : list[i];
+        this.el.acts.querySelectorAll('[data-i]').forEach(b => b.classList.toggle('hov', +b.dataset.i === i));
+        this.el.tgts.querySelectorAll('.tgt').forEach(d => d.classList.toggle('hov', +d.dataset.i === i));
+      };
+      this.el.acts.querySelectorAll('[data-i]').forEach(b => { b.onclick = () => cb(list[+b.dataset.i]); b.onmouseenter = () => hover(+b.dataset.i); b.onmouseleave = () => hover(null); });
       this.el.acts.querySelector('[data-b]').onclick = () => this.back();
       // clickable sprites
       this.el.tgts.innerHTML = '';
@@ -355,7 +590,7 @@
         if (filter && !filter(t)) return;
         const m = metrics(t.img), w = Math.max(40, t.img.width * t.scale * 0.8), h = (m.bot - m.top + 2) * t.scale;
         const d = SB.h(`<div class="tgt" style="left:${t.x * 2}px;top:${(t.y + 2) * 2}px;width:${w * 2}px;height:${h * 2}px;pointer-events:auto"><div class="tn">${SB.esc(t.name)}</div></div>`);
-        d.onclick = () => cb(list[i]); this.el.tgts.appendChild(d);
+        d.dataset.i = i; d.onclick = () => cb(list[i]); d.onmouseenter = () => hover(i); d.onmouseleave = () => hover(null); this.el.tgts.appendChild(d);
       });
     }
     itemMenu(u) {
@@ -401,6 +636,7 @@
         if ((s.heal || s.teamHeal) && !s.mult) {
           if (s.tgt === 'self' && u.hp / u.maxHP < 0.45) return { type: 'skill', skill: s };
           if ((s.tgt === 'allies' && (hurt.length >= 2 || low.length >= 1))) return { type: 'skill', skill: s };
+          if (s.tgt === 'lowally' && low.length) return { type: 'skill', skill: s, target: low[0] };
         }
         if (s.shield && !s.mult) {
           if (s.tgt === 'self' && u.hp / u.maxHP < 0.65 && !has(u, 'shield')) return { type: 'skill', skill: s };
@@ -411,6 +647,7 @@
         if ((s.buff || (s.self && !s.mult)) && !s.heal) {
           const key = (s.buff || s.self)[0][0];
           const tg = s.tgt === 'allies' ? friends : [u];
+          if (key === 'regen' && !hurt.length) continue;
           if (key !== 'taunt' && !tg.some(f => has(f, key)) && Math.random() < (isE ? 0.35 : 0.55) && foes.length) return { type: 'skill', skill: s };
         }
         if (s.cpGain && u.cp / u.maxCP < 0.4) return { type: 'skill', skill: s };
@@ -460,7 +697,8 @@
         const acts = await this.startTurn(u);
         if (acts && !this.result) {
           let a;
-          const manual = u.side === 'P' && !this.auto && (u.kind === 'player' || !SB.state.settings.autoAllies);
+          const set = SB.state.settings; // allies and pet each have their own Auto/Manual switch
+          const manual = u.side === 'P' && !this.auto && (u.kind === 'player' || (u.kind === 'pet' ? set.autoPet === false : !set.autoAllies));
           if (u.side === 'P' && manual) a = await this.playerInput(u);
           else { await wait(u.side === 'E' ? 380 : 260); a = this.aiAct(u); }
           await this.execute(u, a);
@@ -547,6 +785,7 @@
       if (a.type === 'item') return this.useItem(u, a);
       if (a.type === 'tame') return this.tame(u, a);
       const s = a.skill;
+      this._chainPt = null;
       u.cp = Math.max(0, u.cp - (s.cp || 0));
       if (s.cd) u.cds[s.id] = s.cd + 1;
       if (u.kind === 'player' && !s.isStrike) SB.state.stats.jutsu++;
@@ -669,7 +908,7 @@
       for (const [k, ch, turns, v] of sts) {
         let c = ch; if (k === 'stun' && t.boss) c *= 0.4;
         if (Math.random() < c) {
-          const val = k === 'burn' ? Math.max(2, Math.round(att.pow * 0.32)) : k === 'poison' ? Math.max(2, Math.round(t.maxHP * 0.06)) : v;
+          const val = k === 'burn' ? Math.max(2, Math.round(att.pow * 0.32)) : k === 'poison' ? Math.max(2, Math.round(Math.min(t.maxHP * 0.06, att.pow * 0.6))) : v;
           addStatus(t, k, turns, val, false);
           const S = D.STATUS[k]; SB.floatText(t.x + 18, t.y - 68, S.name.toUpperCase(), 'status');
           if (k === 'stun') this.fx.burst(t.x, t.y - 40, ELC.lightning, 8, 0.8, 400, 0, 2);
@@ -697,106 +936,371 @@
       await SB.wait(120);
     }
     // ---------- animations ----------
+    async cutIn(u, s) { // dramatic banner before an ultimate jutsu
+      const col = (D.ELEMENTS[s.el] || {}).color || '#ffffff';
+      const el = SB.h(`<div class="cutin" style="--c:${col};--d:${Math.round(T(1150))}ms"><div class="ci-band"><img class="pix" src="${this.portraitURL(u)}" alt=""><div class="ci-txt"><div class="ci-sub">${SB.esc(u.name)} · ULTIMATE</div><div class="ci-name">${SB.esc(s.name)}</div></div></div></div>`);
+      this.ui.appendChild(el);
+      SB.audio.sfx('gong'); this.fx.darken(1750, 0.6);
+      await wait(1150); el.remove();
+    }
     async anim(u, s, targets, idx) {
-      const dir = u.side === 'P' ? 1 : -1;
+      const F = this.fx, dir = u.side === 'P' ? 1 : -1;
       const el = s.fxel || s.el;
       const cols = ELC[el] || ELC.none;
       const t = targets[0] || u;
-      const tm = metrics(t.img), um = metrics(u.img);
-      const tx = t.x, ty = t.y - (tm.bot - tm.top) * t.scale * 0.5;
-      const ux = u.x + 14 * dir, uy = u.y - (um.bot - um.top) * u.scale * 0.55;
+      const mid = v => { const m = metrics(v.img); return v.y - (m.bot - m.top) * v.scale * 0.5; };
+      const head = v => { const m = metrics(v.img); return v.y - (m.bot - m.top) * v.scale; };
+      const tx = t.x, ty = mid(t);
+      const um = metrics(u.img), ux = u.x + 14 * dir, uy = u.y - (um.bot - um.top) * u.scale * 0.55;
       const sfx = SFX_EL[el] || 'hit';
       const fx = s.fx || 'strike';
       const all = targets;
+      const ult = !s.isStrike && s.lvl >= 38 && D.EL_ORDER.includes(s.el) && u.side === 'P' && u.kind !== 'pet';
       const lunge = async () => { const dx = (t.x - u.x) - 34 * dir * (t.scale / 2); SB.audio.sfx('swing'); await SB.tween(u, { ox: dx }, T(170), 'in'); };
-      // casting hop for jutsu
-      if (!s.melee && !s.isStrike && u.side === 'P' && idx === 0) { this.fx.rise(u.x, u.y - 4, cols, 8, 20); SB.tween(u, { oy: -6 }, T(90)).then(() => SB.tween(u, { oy: 0 }, T(120))); await wait(120); }
+      const comeBack = async () => { if (!s.mult || u.side === 'E' || u.kind === 'pet') { await wait(40); SB.tween(u, { ox: 0, alpha: 1 }, T(180)); } };
+      // wind-up: ultimates get a cut-in, other jutsu gather chakra first
+      if (ult && idx === 0) await this.cutIn(u, s);
+      if (!s.melee && !s.isStrike && idx === 0 && (u.side === 'P' || (s.cd || 0) >= 2)) {
+        F.charge(u.x, uy, cols, ult ? 520 : 340);
+        SB.tween(u, { oy: -6 }, T(90)).then(() => SB.tween(u, { oy: 0 }, T(120)));
+        if (ult || (s.lvl || 0) >= 22) F.ring(u.x, u.y, cols[0], 4, 26, 420, 0.35);
+        await wait(ult ? 300 : 190);
+      }
       switch (fx) {
-        case 'strike': case 'claw': case 'bite': case 'firepunch': case 'palm': case 'ironhit': case 'shadow': {
-          if (s.melee || fx === 'strike' || u.side === 'E' || u.kind === 'pet') {
-            if (fx === 'shadow') { await SB.tween(u, { alpha: 0 }, T(120)); u.ox = (t.x - u.x) - 30 * dir; await SB.tween(u, { alpha: 1 }, T(100)); }
-            else await lunge();
-          }
-          const c = fx === 'firepunch' ? ELC.fire : fx === 'palm' ? ELC.lightning : fx === 'ironhit' ? ELC.iron : fx === 'shadow' ? ELC.shadow : (s.el && s.el !== 'none' ? cols : ['#ffffff', '#e8e8f0']);
-          this.fx.slash(tx, ty, c[0], 14, dir); this.fx.burst(tx, ty, c, 10, 1.2, 350, 0, 2);
-          if (fx === 'palm') this.fx.bolt(tx, ty - 20, tx, ty + 10, '#ffe14d', 200);
-          if (fx !== 'strike' && fx !== 'claw' && fx !== 'bite') SB.audio.sfx(sfx);
-          await wait(90);
-          if (!s.mult || u.side === 'E' || u.kind === 'pet') { await wait(60); SB.tween(u, { ox: 0, alpha: 1 }, T(180)); }
+        // ---- close combat ----
+        case 'strike': case 'claw': case 'bite': {
+          if (s.melee || fx === 'strike' || u.side === 'E' || u.kind === 'pet') await lunge();
+          const c = s.el && s.el !== 'none' ? cols : ['#ffffff', '#e8e8f0', '#c8c8d8'];
+          if (fx === 'claw') for (let i = 0; i < 3; i++) F.line(tx - 12 + i * 7 * dir, ty - 12, tx - 4 + i * 7 * dir, ty + 10, i === 1 ? '#ffffff' : c[0], 170 + i * 30);
+          else if (fx === 'bite') F.jaws(tx, ty, c[0], 230);
+          else F.slash(tx, ty, c[0], 14, dir);
+          F.burst(tx, ty, c, 10, 1.2, 350, 0, 2); F.glow(tx, ty, c[1] || c[0], 10, 200);
+          if (fx !== 'strike' && el && el !== 'none') SB.audio.sfx(sfx);
+          await wait(110); await comeBack();
           break;
         }
-        case 'fireball': case 'waterball': case 'rock': case 'spark': case 'boulder': {
-          const heavy = fx === 'rock' || fx === 'boulder';
-          SB.audio.sfx(heavy ? 'earth' : sfx);
-          if (fx === 'spark') { await this.fx.bolt(ux, uy, tx, ty, '#ffe14d', 160); }
-          else if (fx === 'boulder') { await this.fx.proj(tx + 20 * dir, ty - 120, tx, ty, { cols: ELC.earth, size: 12, ms: 340 }); SB.doShake(4, 260); }
-          else await this.fx.proj(ux, uy, tx, ty, { cols, size: fx === 'rock' ? 6 : 5, ms: 300, arc: fx === 'rock' ? 18 : 4 });
-          this.fx.burst(tx, ty, heavy ? ELC.earth : cols, heavy ? 22 : 16, 1.6, 480, heavy ? 0.08 : 0.02, heavy ? 3 : 2);
+        case 'firepunch': case 'palm': case 'ironhit': {
+          const c = fx === 'firepunch' ? ELC.fire : fx === 'palm' ? ELC.lightning : ELC.iron;
+          if (fx === 'palm') F.sparkle(u.x + 10 * dir, uy, c, 260);
+          F.trail(u, c, 200);
+          await lunge();
+          if (fx === 'firepunch') { F.explode(tx, ty, ELC.fire, 18, { smoke: true }); F.slash(tx, ty, '#ffe06a', 16, dir); }
+          else if (fx === 'palm') { F.bolt(tx, ty - 28, tx, ty + 12, '#ffe14d', 220, 3); F.bolt(tx - 14, ty, tx + 14, ty - 6, '#ffffff', 180, 1); F.explode(tx, ty, ELC.lightning, 14, { n: 14 }); SB.doFlash('#fff6a0', 0.2); }
+          else { F.explode(tx, ty, ELC.iron, 22, { debris: ['#8a90a0', '#c8ced8'] }); SB.doShake(4, 220); }
+          SB.audio.sfx(fx === 'ironhit' ? 'iron' : sfx);
+          await wait(110); await comeBack();
           break;
         }
-        case 'flamewave': case 'wave': case 'rockslide': case 'static': {
-          SB.audio.sfx(sfx);
-          const x0 = u.side === 'P' ? 220 : 260, x1 = u.side === 'P' ? 470 : 10;
-          if (fx === 'rockslide') { for (const tt of all) { this.fx.proj(tt.x + 30, tt.y - 120, tt.x, tt.y - 18, { cols: ELC.earth, size: 7, ms: 300 }); } await wait(300); all.forEach(tt => this.fx.burst(tt.x, tt.y - 14, ELC.earth, 12, 1.4, 400, 0.1, 3)); SB.doShake(3, 200); }
-          else if (fx === 'static') { for (const tt of all) this.fx.bolt(tt.x - 14, tt.y - 70, tt.x + 6, tt.y - 10, cols[0], 260, 1); await wait(200); }
-          else { await this.fx.sweep(x0, x1, 110, 190, cols, 420); }
+        case 'shadow': {
+          F.burst(u.x + u.ox, mid(u), ELC.shadow, 14, 1, 400, 0, 2);
+          await SB.tween(u, { alpha: 0 }, T(120)); u.ox = (t.x - u.x) - 30 * dir;
+          F.burst(u.x + u.ox, mid(u), ELC.shadow, 14, 1, 400, 0, 2);
+          await SB.tween(u, { alpha: 1 }, T(100));
+          F.line(tx - 12, ty - 12, tx + 12, ty + 12, '#b07cff', 200); F.line(tx + 12, ty - 12, tx - 12, ty + 12, '#d0b0ff', 240);
+          F.glow(tx, ty, '#8a5ad8', 14, 260); SB.audio.sfx('shadow');
+          await wait(120); await comeBack();
           break;
         }
-        case 'firepillar': case 'pillar': case 'judgment': case 'bind': {
-          SB.audio.sfx(fx === 'judgment' ? 'lightning' : sfx);
-          for (const tt of all) {
-            const m2 = metrics(tt.img);
-            if (fx === 'bind') { this.fx.ring(tt.x, tt.y - 20, '#8ad8ff', 6, 26, 500, 1); this.fx.swirl(tt.x, tt.y - 24, ELC.water, 20, 500); }
-            else this.fx.pillar(tt.x, tt.y + 2, fx === 'judgment' ? ['#ffe14d', '#ffffff'] : cols, fx === 'judgment' ? 26 : 18, (m2.bot - m2.top) * tt.scale + 60, 560);
-          }
-          if (fx === 'judgment') { SB.doFlash('#fff6a0', 0.7); SB.doShake(6, 400); }
-          if (fx === 'pillar') { SB.doShake(4, 300); this.fx.ring(PSLOT.player[0], PSLOT.player[1], '#e8c890', 8, 80, 500); }
-          await wait(260);
+        // ---- projectiles ----
+        case 'fireball': case 'waterball': case 'rock': {
+          const o = fx === 'fireball' ? { cols: el === 'fire' ? cols : ELC.fire, size: 7, ms: 320, arc: 6, smoke: true } : fx === 'waterball' ? { cols: ELC.water, size: 6, ms: 280, arc: 3 } : { cols: ELC.earth, size: 8, ms: 320, arc: 18 };
+          SB.audio.sfx(fx === 'rock' ? 'earth' : fx === 'waterball' ? 'water' : 'fire');
+          await F.orb(ux, uy, tx, ty, o);
+          if (fx === 'fireball') F.explode(tx, ty, o.cols, 16, { smoke: true });
+          else if (fx === 'waterball') { F.explode(tx, ty, ELC.water, 12, { g: 0.1 }); F.splash(tx, ty, ELC.water); }
+          else F.explode(tx, ty, ELC.earth, 14, { debris: ELC.earth });
           break;
         }
-        case 'sunfall': case 'thunder': case 'quake': case 'skyslash': case 'storm': case 'firedragon': case 'maelstrom': {
-          SB.audio.sfx(fx === 'quake' ? 'earth' : fx === 'firedragon' || fx === 'sunfall' ? 'boom' : sfx);
-          if (fx === 'firedragon' || fx === 'maelstrom' || fx === 'storm') SB.doFlash(cols[0], 0.35);
-          if (fx === 'firedragon') { await this.fx.sweep(u.side === 'P' ? 200 : 280, u.side === 'P' ? 480 : 0, 90, 200, ELC.fire, 520); }
-          for (const tt of all) {
-            if (fx === 'sunfall') this.fx.proj(tt.x - 40, tt.y - 150, tt.x, tt.y - 14, { cols, size: 7, ms: 380 });
-            if (fx === 'thunder' || fx === 'storm') this.fx.bolt(tt.x + SB.rand(-10, 10), 0, tt.x, tt.y - 10, '#ffe14d', 300, 3);
-            if (fx === 'quake') { this.fx.burst(tt.x, tt.y, ELC.earth, 16, 2, 500, 0.12, 3); }
-            if (fx === 'skyslash') this.fx.slash(tt.x, tt.y - 30, '#d8ffe8', 26, -dir, 300);
-            if (fx === 'maelstrom' || fx === 'storm') this.fx.swirl(tt.x, tt.y - 24, cols, 26, 600);
-          }
-          SB.doShake(fx === 'quake' || fx === 'firedragon' ? 6 : 4, 400);
-          await wait(fx === 'sunfall' ? 380 : 280);
-          all.forEach(tt => this.fx.burst(tt.x, tt.y - 20, cols, 14, 1.6, 500, 0.02, 3));
+        case 'spark': {
+          SB.audio.sfx('lightning');
+          F.bolt(ux, uy, tx, ty, '#ffe14d', 180, 2); await wait(60); await F.bolt(ux, uy, tx, ty, '#ffffff', 120, 1);
+          F.explode(tx, ty, ELC.lightning, 10, { n: 12 });
           break;
         }
-        case 'cyclone': case 'tempest': {
-          SB.audio.sfx('wind'); this.fx.swirl(tx, ty, cols, 18, 380); this.fx.slash(tx, ty, '#ffffff', 12, dir, 200); await wait(220);
+        case 'boulder': {
+          SB.audio.sfx('earth');
+          F.shadowGrow(tx, t.y, 30, 380);
+          await F.orb(tx + 16 * dir, -24, tx, ty, { cols: ELC.earth, size: 22, ms: 380, accel: true, trail: 0.6 });
+          F.explode(tx, t.y - 6, ELC.earth, 30, { debris: ELC.earth, smoke: true, n: 30 }); F.cracks(tx, t.y, '#3a2a1a', 600, 50);
+          SB.doShake(6, 320);
           break;
         }
-        case 'slash': case 'bigslash': case 'whip': case 'shadowmulti': {
-          SB.audio.sfx(fx === 'shadowmulti' ? 'shadow' : 'wind');
-          if (fx === 'whip') await this.fx.proj(ux, uy, tx, ty, { cols, size: 4, ms: 200 });
-          this.fx.slash(tx, ty, cols[0], fx === 'bigslash' ? 24 : 16, dir, 260);
-          if (fx === 'bigslash') { this.fx.slash(tx, ty, '#ffffff', 20, -dir, 260); SB.doFlash('#ffffff', 0.25); }
+        case 'chain': {
+          SB.audio.sfx('lightning');
+          const from = idx > 0 && this._chainPt ? this._chainPt : [ux, uy];
+          await F.bolt(from[0], from[1], tx, ty, '#ffe14d', 200, 2);
+          F.bolt(from[0], from[1], tx, ty, '#ffffff', 120, 1); F.explode(tx, ty, ELC.lightning, 10, { n: 10 });
+          this._chainPt = [tx, ty];
+          break;
+        }
+        // ---- wind ----
+        case 'slash': {
+          SB.audio.sfx('wind');
+          await F.blade(ux, uy, tx, ty, cols, 220);
+          F.slash(tx, ty, cols[0], 16, dir, 240); F.burst(tx, ty, cols, 8, 1.2, 300, 0, 2);
+          await wait(80);
+          break;
+        }
+        case 'bigslash': {
+          SB.audio.sfx('wind');
+          F.line(tx - 22, ty - 18, tx + 22, ty + 18, cols[0], 220); await wait(70); F.line(tx + 22, ty - 18, tx - 22, ty + 18, '#ffffff', 220);
+          F.ring(tx, ty, cols[1] || '#fff', 4, 34, 360, 1); F.burst(tx, ty, cols, 12, 1.5, 360, 0, 2); SB.doFlash('#ffffff', 0.25);
           await wait(160);
+          break;
+        }
+        case 'cyclone': {
+          SB.audio.sfx('wind');
+          await F.tornado(ux, tx, t.y, cols, 420, 40);
+          F.slash(tx, ty, '#ffffff', 12, dir, 200);
+          break;
+        }
+        case 'tempest': {
+          SB.audio.sfx('wind');
+          for (let k = 0; k < 2; k++) { const a = Math.random() * 3.14; F.line(tx - Math.cos(a) * 16, ty - Math.sin(a) * 16, tx + Math.cos(a) * 16, ty + Math.sin(a) * 16, k ? '#ffffff' : cols[0], 180); }
+          F.burst(tx, ty, cols, 8, 1.4, 300, 0, 2); F.streaks(tx - 40, tx + 40, ty - 16, ty + 16, cols, 200);
+          await wait(150);
           break;
         }
         case 'crescent': {
           SB.audio.sfx('wind'); SB.doFlash('#d8ffe8', 0.3);
-          await this.fx.crescent(u.side === 'P' ? 200 : 290, u.side === 'P' ? 470 : 20, 150, ELC.wind, 480);
+          F.streaks(u.side === 'P' ? 200 : 290, u.side === 'P' ? 470 : 20, 110, 190, ELC.wind, 480);
+          await F.crescent(u.side === 'P' ? 200 : 290, u.side === 'P' ? 470 : 20, 150, ELC.wind, 480);
           break;
         }
-        case 'heal_rain': { SB.audio.sfx('water'); for (const tt of all) { this.fx.fall(tt.x, tt.y - 20, ELC.water, 10); this.fx.rise(tt.x, tt.y, ELC.heal, 8); } await wait(380); break; }
-        case 'mist': { SB.audio.sfx('wind'); for (const tt of all) for (let i = 0; i < 10; i++) this.fx.p(tt.x + SB.rand(-20, 20), tt.y - SB.rand(0, 40), SB.rand(-0.3, 0.3), -0.1, 900, '#e8f4ff', 3, 0); await wait(300); break; }
-        case 'shield': case 'wall': case 'ironshield': { for (const tt of all) this.fx.ring(tt.x, tt.y - 24, fx === 'ironshield' ? '#c8ced8' : '#e8c890', 6, 26, 500, 1.1); SB.audio.sfx(fx === 'ironshield' ? 'iron' : 'shield'); await wait(300); break; }
-        case 'breeze': case 'charge': case 'aura_fire': case 'ironaura': case 'clone': {
-          const c = fx === 'aura_fire' ? ELC.fire : fx === 'charge' ? ELC.lightning : fx === 'ironaura' ? ELC.iron : fx === 'clone' ? ELC.shadow : ELC.wind;
-          for (const tt of all) this.fx.rise(tt.x, tt.y, c, 16);
-          SB.audio.sfx(fx === 'charge' ? 'charge' : fx === 'clone' ? 'shadow' : 'buff'); await wait(380); break;
+        case 'skyslash': {
+          SB.audio.sfx('wind');
+          await F.screenSlash(dir, 260);
+          SB.doFlash('#ffffff', 0.4);
+          for (const tt of all) { F.slash(tt.x, mid(tt), '#d8ffe8', 26, -dir, 300); F.explode(tt.x, mid(tt), ELC.wind, 14, { n: 12 }); }
+          await wait(200);
+          break;
         }
-        case 'chain': { SB.audio.sfx('lightning'); await this.fx.bolt(ux, uy, tx, ty, '#ffe14d', 200, 2); break; }
-        default: { SB.audio.sfx(sfx); this.fx.burst(tx, ty, cols, 14); await wait(200); }
+        case 'storm': {
+          SB.audio.sfx('wind');
+          for (const tt of all) F.tornado(tt.x, tt.x, tt.y, ELC.wind, 760, 70);
+          F.streaks(0, 480, 60, 220, ELC.wind, 700);
+          await wait(260);
+          for (const tt of all) F.bolt(tt.x + SB.rand(-10, 10), 0, tt.x, tt.y - 10, '#ffe14d', 300, 2);
+          SB.audio.sfx('lightning'); SB.doFlash('#d8ffe8', 0.3); SB.doShake(5, 420); await wait(320);
+          break;
+        }
+        // ---- sweeping attacks ----
+        case 'flamewave': {
+          SB.audio.sfx(sfx);
+          for (const tt of all) F.ribbon(ux, uy, tt.x, mid(tt), cols, 320, 20 + Math.random() * 30, 5);
+          F.sweep(u.side === 'P' ? 220 : 260, u.side === 'P' ? 470 : 10, 110, 190, cols, 420);
+          await wait(300);
+          all.forEach(tt => F.explode(tt.x, mid(tt), cols, 12, { n: 12, smoke: el === 'fire' }));
+          break;
+        }
+        case 'wave': {
+          SB.audio.sfx('water');
+          F.waveWall(u.side === 'P' ? 200 : 280, u.side === 'P' ? 500 : -20, 205, 80, ELC.water, 640);
+          await wait(400);
+          all.forEach(tt => F.splash(tt.x, mid(tt), ELC.water));
+          break;
+        }
+        case 'rockslide': {
+          SB.audio.sfx('earth');
+          all.forEach((tt, i) => SB.wait(T(i * 70)).then(() => F.orb(tt.x + 30, -10, tt.x, mid(tt), { cols: ELC.earth, size: 10, ms: 300, accel: true })));
+          await wait(300 + all.length * 70);
+          all.forEach(tt => F.explode(tt.x, mid(tt), ELC.earth, 12, { debris: ELC.earth, n: 10 })); SB.doShake(3, 220);
+          break;
+        }
+        case 'static': {
+          SB.audio.sfx('lightning');
+          const pts = [[ux, uy], ...all.map(tt => [tt.x, mid(tt)])];
+          for (let i = 0; i < pts.length - 1; i++) F.bolt(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], cols[0], 300, 1);
+          all.forEach(tt => F.sparkle(tt.x, mid(tt), cols, 320));
+          await wait(240);
+          break;
+        }
+        case 'screech': {
+          SB.audio.sfx('wind');
+          F.arcwave(ux, uy, dir, cols, 460, 4);
+          await wait(300);
+          all.forEach(tt => F.ring(tt.x, mid(tt), cols[0], 4, 22, 300, 1));
+          break;
+        }
+        case 'ashcloud': {
+          SB.audio.sfx('fire');
+          F.arcwave(ux, uy, dir, ['#6a6270', '#ff6a2a'], 360, 2);
+          await wait(200);
+          for (const tt of all) F.smog(tt.x, mid(tt), 34, 26, ['#3a3440', '#4a4450', '#5a5260', '#6a6270'], 950);
+          await wait(420);
+          break;
+        }
+        // ---- big elemental strikes ----
+        case 'firepillar': {
+          SB.audio.sfx('fire');
+          for (const tt of all) F.ring(tt.x, tt.y, '#ff6a2a', 4, 22, 300, 0.35);
+          await wait(160);
+          for (const tt of all) { const m2 = metrics(tt.img); F.pillar(tt.x, tt.y + 2, ELC.fire, 22, (m2.bot - m2.top) * tt.scale + 70, 620); F.explode(tt.x, tt.y - 4, ELC.fire, 14, { smoke: true }); F.rise(tt.x, tt.y, ELC.fire, 18, 24); }
+          SB.doShake(3, 260); await wait(280);
+          break;
+        }
+        case 'bind': {
+          SB.audio.sfx('water');
+          for (const tt of all) { const m2 = metrics(tt.img), r = Math.max(14, (m2.bot - m2.top) * tt.scale * 0.6); F.bubble(tt.x, mid(tt), r, ELC.water, 700); F.swirl(tt.x, mid(tt), ELC.water, r, 600); }
+          await wait(420);
+          break;
+        }
+        case 'sunfall': {
+          SB.audio.sfx('boom');
+          const per = all.length > 1 ? 2 : 3;
+          for (const tt of all) for (let k = 0; k < per; k++) {
+            const hx = tt.x + (k - 1) * 8;
+            SB.wait(T(k * 110 + Math.random() * 60)).then(() => F.orb(hx - 50, -10, hx, tt.y - 14, { cols: ELC.fire, size: 9, ms: 360, accel: true, smoke: true })).then(() => F.explode(hx, tt.y - 14, ELC.fire, 16, { smoke: true, n: 14 }));
+          }
+          await wait(560); SB.doShake(5, 380);
+          break;
+        }
+        case 'thunder': {
+          SB.audio.sfx('lightning'); SB.doFlash('#ffffff', 0.45);
+          for (const tt of all) { F.bolt(tt.x + SB.rand(-12, 12), 0, tt.x, tt.y - 10, '#ffe14d', 320, 3); SB.wait(T(90)).then(() => F.bolt(tt.x + SB.rand(-12, 12), 0, tt.x, tt.y - 10, '#ffffff', 220, 2)); F.ring(tt.x, tt.y, '#ffe14d', 4, 40, 420, 0.3); }
+          SB.doShake(5, 360); await wait(300);
+          all.forEach(tt => F.explode(tt.x, mid(tt), ELC.lightning, 14, { n: 14 }));
+          break;
+        }
+        case 'quake': {
+          SB.audio.sfx('earth');
+          for (const tt of all) F.cracks(tt.x, tt.y, '#2a1e12', 600, 44);
+          SB.doShake(6, 520); await wait(220);
+          for (const tt of all) { F.spikes(tt.x, tt.y + 2, ELC.earth, 520, 36, 4); F.explode(tt.x, tt.y - 6, ELC.earth, 14, { debris: ELC.earth, n: 12 }); }
+          await wait(260);
+          break;
+        }
+        // ---- ultimates ----
+        case 'firedragon': {
+          SB.audio.sfx('boom');
+          const x0 = u.side === 'P' ? 120 : 360, x1 = u.side === 'P' ? 560 : -80;
+          F.dragon(x0, x1, 150, ELC.fire, 900);
+          for (const tt of all) SB.wait(T(900 * SB.clamp((tt.x - x0) / (x1 - x0), 0, 1))).then(() => { F.explode(tt.x, mid(tt), ELC.fire, 22, { smoke: true, n: 20 }); SB.doShake(4, 200); SB.audio.sfx('fire'); });
+          await wait(820);
+          break;
+        }
+        case 'maelstrom': {
+          SB.audio.sfx('water');
+          for (const tt of all) F.whirl(tt.x, tt.y, ELC.water, 30, 760);
+          await wait(420);
+          all.forEach(tt => F.splash(tt.x, mid(tt), ELC.water)); SB.doShake(4, 300);
+          break;
+        }
+        case 'pillar': {
+          SB.audio.sfx('earth');
+          for (const tt of all) F.cracks(tt.x, tt.y, '#3a2a1a', 700, 46);
+          await wait(200);
+          for (const tt of all) { F.spikes(tt.x, tt.y + 2, ELC.earth, 700, 70, 5); F.explode(tt.x, tt.y - 10, ELC.earth, 18, { debris: ELC.earth, n: 16 }); }
+          for (const f of this.friends(u)) F.ring(f.x, mid(f), '#e8c890', 6, 28, 600, 1.1);
+          SB.doShake(6, 420); await wait(320);
+          break;
+        }
+        case 'judgment': {
+          SB.audio.sfx('lightning');
+          for (const tt of all) F.ring(tt.x, tt.y, '#ffe14d', 30, 4, 360, 0.35);
+          await wait(300);
+          for (const tt of all) { F.pillar(tt.x, tt.y + 2, ['#ffe14d', '#ffffff'], 30, 280, 640); F.bolt(tt.x - 20, 0, tt.x, tt.y - 10, '#ffffff', 300, 2); F.bolt(tt.x + 18, 0, tt.x, tt.y - 10, '#ffe14d', 300, 2); F.ring(tt.x, tt.y, '#fff6a0', 4, 70, 520, 0.3); F.explode(tt.x, mid(tt), ELC.lightning, 22, { n: 26 }); }
+          SB.doFlash('#fff6a0', 0.75); SB.doShake(7, 450); await wait(300);
+          break;
+        }
+        // ---- support ----
+        case 'heal_rain': {
+          SB.audio.sfx('water');
+          const xs = all.map(f => f.x), cx = (Math.min(...xs) + Math.max(...xs)) / 2, w = Math.max(60, Math.max(...xs) - Math.min(...xs) + 50);
+          F.cloud(cx, 70, w, 900); await wait(200);
+          F.rain(cx, 78, w, ELC.water, 600);
+          for (const tt of all) { F.rise(tt.x, tt.y, ELC.heal, 10); F.glow(tt.x, mid(tt), '#5bd16b', 14, 500); }
+          await wait(380);
+          break;
+        }
+        case 'heal_one': {
+          SB.audio.sfx('water');
+          await F.orb(ux, uy - 10, tx, ty, { cols: ELC.water, size: 6, ms: 300, arc: 30 });
+          F.splash(tx, ty, ELC.water); F.rise(tx, t.y, ELC.heal, 14); F.glow(tx, ty, '#5bd16b', 16, 500);
+          await wait(200);
+          break;
+        }
+        case 'mist': {
+          SB.audio.sfx('wind');
+          for (const tt of all) for (let i = 0; i < 14; i++) F.p(tt.x + SB.rand(-26, 26), tt.y - SB.rand(0, 46), SB.rand(-0.35, 0.35), -0.08, 1100, i % 3 ? '#e8f4ff' : '#c8dcf0', 4, 0);
+          await wait(360);
+          break;
+        }
+        case 'shield': case 'ironshield': {
+          const c = fx === 'ironshield' ? ELC.iron : ['#e8c890', '#c99a5b', '#ffffff'];
+          for (const tt of all) F.converge(tt.x, mid(tt), c, 440);
+          await wait(260);
+          for (const tt of all) { F.ring(tt.x, mid(tt), c[0], 6, 28, 500, 1.1); F.glow(tt.x, mid(tt), c[0], 16, 360); }
+          SB.audio.sfx(fx === 'ironshield' ? 'iron' : 'shield'); await wait(200);
+          break;
+        }
+        case 'bubble': {
+          SB.audio.sfx('water');
+          for (const tt of all) { const m2 = metrics(tt.img); F.bubble(tt.x, mid(tt), Math.max(14, (m2.bot - m2.top) * tt.scale * 0.6), ELC.water, 700); }
+          SB.audio.sfx('shield'); await wait(380);
+          break;
+        }
+        case 'wall': {
+          SB.audio.sfx('earth');
+          F.wallRise(u.side === 'P' ? 238 : 262, 210, 100, ['#8a6438', '#a87a48', '#e8c890'], 900);
+          SB.doShake(3, 260); await wait(260);
+          for (const tt of all) F.ring(tt.x, mid(tt), '#e8c890', 6, 26, 500, 1.1);
+          SB.audio.sfx('shield'); await wait(220);
+          break;
+        }
+        case 'taunt': {
+          SB.audio.sfx('shield');
+          F.bang(u.x + u.ox, head(u) - 6, 800, 2); F.aura(u, ['#ff5a5a', '#ff9a7a', '#ffffff'], 650); F.ring(u.x, mid(u), '#ff5a5a', 6, 40, 460, 1); F.ring(u.x, u.y, '#ff5a5a', 4, 34, 520, 0.35); SB.doShake(2, 160);
+          await wait(380);
+          break;
+        }
+        case 'breeze': {
+          SB.audio.sfx('wind');
+          F.streaks(u.side === 'P' ? 0 : 480, u.side === 'P' ? 260 : 220, 100, 210, ELC.wind, 520);
+          for (const tt of all) F.rise(tt.x, tt.y, s.buff && s.buff[0][0] === 'regen' ? ELC.heal : ELC.wind, 12);
+          await wait(420);
+          break;
+        }
+        case 'charge': {
+          SB.audio.sfx('charge');
+          for (const tt of all) { F.sparkle(tt.x, mid(tt), ELC.lightning, 480); F.glow(tt.x, mid(tt), '#ffe14d', 16, 420); }
+          await wait(400);
+          break;
+        }
+        case 'aura_fire': case 'ironaura': {
+          const c = fx === 'aura_fire' ? ELC.fire : ELC.iron;
+          SB.audio.sfx(fx === 'aura_fire' ? 'fire' : 'iron');
+          for (const tt of all) { F.aura(tt, c, 700); F.ring(tt.x, tt.y, c[0], 4, 30, 500, 0.35); F.rise(tt.x, tt.y, fx === 'ironaura' ? ELC.heal : c, 14); }
+          await wait(440);
+          break;
+        }
+        case 'howl': {
+          SB.audio.sfx('buff');
+          F.arcwave(u.x, uy, dir, ['#ff6a3d', '#ffb03a', '#ffffff'], 420, 3); F.arcwave(u.x, uy, -dir, ['#ff6a3d', '#ffb03a', '#ffffff'], 420, 3);
+          for (const tt of all) F.rise(tt.x, tt.y, ['#ff6a3d', '#ffb03a', '#ffffff'], 12);
+          await wait(400);
+          break;
+        }
+        case 'clone': {
+          SB.audio.sfx('shadow');
+          F.ghost(u, u.x, u.y, 500, -18 * dir); F.ghost(u, u.x, u.y, 500, 18 * dir); F.burst(u.x, mid(u), ELC.shadow, 14, 1, 400, 0, 2);
+          await wait(420);
+          break;
+        }
+        case 'shadowmulti': {
+          SB.audio.sfx('shadow');
+          F.ghost(u, tx - 16 * dir, t.y, 260);
+          F.line(tx - 14, ty + 10, tx + 14, ty - 12, '#b07cff', 200); F.burst(tx, ty, ELC.shadow, 10, 1.2, 300, 0, 2);
+          await wait(160);
+          break;
+        }
+        case 'whip': {
+          SB.audio.sfx('water');
+          F.ribbon(ux, uy, tx, ty, ELC.water, 300, 36, 4); await wait(190);
+          F.splash(tx, ty, ELC.water);
+          break;
+        }
+        default: { SB.audio.sfx(sfx); F.explode(tx, ty, cols, 14); await wait(200); }
       }
     }
 

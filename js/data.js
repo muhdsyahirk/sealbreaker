@@ -86,7 +86,7 @@ SB.data = (() => {
     J('iron2', 'iron', 'Steel Breaker', 1, 22, 3, 'enemy', { mult: 2.1, pierce: 0.3, st: [['weaken', .7, 2]], fx: 'ironhit', melee: true, desc: 'A crushing blow that weakens the foe.' }),
     J('iron3', 'iron', 'Unbreakable Will', 1, 30, 6, 'self', { self: [['regen', 1, 3, 0.1], ['taunt', 1, 2]], fx: 'ironaura', desc: 'Regenerate 10% HP per turn and draw enemy attacks.' }),
     // ally / special skills
-    J('provoke', 'earth', 'Provoke', 1, 10, 4, 'self', { self: [['taunt', 1, 2], ['guard', 1, 1]], fx: 'shield', desc: 'Draws enemy attacks.' }),
+    J('provoke', 'earth', 'Provoke', 1, 10, 4, 'self', { self: [['taunt', 1, 2], ['guard', 1, 1]], fx: 'taunt', desc: 'Draws enemy attacks.' }),
     J('crescent', 'wind', 'Crescent Gale', 1, 30, 3, 'enemies', { mult: 2.0, crit: 0.2, fx: 'crescent', desc: 'A crescent moon of razor wind.' }),
     J('proctor_quake', 'earth', 'Proctor\'s Quake', 1, 30, 3, 'enemies', { mult: 1.6, st: [['stun', .3, 1]], fx: 'quake', desc: 'An examiner\'s earth technique.' }),
   ].forEach(j => JUTSU[j.id] = j);
@@ -123,33 +123,56 @@ SB.data = (() => {
 
   // ---------- pets ----------
   const M = (id, name, lvl, cd, tgt, o = {}) => Object.assign({ id, name, lvl, cd, tgt }, o);
+  // Every pet has a role. Move 1 is always a free basic attack; more moves unlock at Lv 6, 14 and 24.
+  const PET_ROLES = {
+    striker: { name: 'Striker', color: '#ff6a3d', desc: 'Hits hard' },
+    guardian: { name: 'Guardian', color: '#e8c890', desc: 'Shields the team and draws attacks' },
+    healer: { name: 'Healer', color: '#5bd16b', desc: 'Heals the team' },
+    disruptor: { name: 'Disruptor', color: '#ffe14d', desc: 'Stuns and slows enemies' },
+    booster: { name: 'Booster', color: '#7be0a8', desc: 'Powers up the team' },
+    hexer: { name: 'Hexer', color: '#b07cff', desc: 'Burns, poisons and weakens enemies' },
+    mystic: { name: 'Mystic', color: '#8ad8ff', desc: 'Heals the team and hits hard' },
+  };
   const PETS = {
-    mossfrog: { name: 'Mossfrog', el: 'earth', sp: 'mossfrog', rarity: 'common', m: { hp: 1.15, pow: .9, def: 1.1, agi: .8 }, desc: 'A sleepy frog with a garden growing on its back.',
-      moves: [M('p_lash', 'Tongue Lash', 1, 0, 'enemy', { mult: 1.0, fx: 'bite' }), M('p_mud', 'Mud Ball', 8, 2, 'enemy', { mult: 0.9, st: [['weaken', .5, 2]], fx: 'rock' }), M('p_lily', 'Lily Guard', 18, 4, 'lowally', { shield: 0.2, fx: 'shield' })] },
-    ember_kit: { name: 'Ember Kit', el: 'fire', sp: 'ember_kit', rarity: 'common', m: { hp: .9, pow: 1.15, def: .9, agi: 1.1 }, desc: 'Its tail flickers like a candle when it purrs.',
-      moves: [M('p_scratch', 'Scratch', 1, 0, 'enemy', { mult: 1.0, fx: 'claw' }), M('p_pounce', 'Ember Pounce', 8, 2, 'enemy', { mult: 1.4, st: [['burn', .4, 3]], fx: 'fireball' }), M('p_flare', 'Flare Dance', 18, 3, 'enemies', { mult: 0.8, st: [['burn', .3, 2]], fx: 'flamewave' })] },
-    gale_fox: { name: 'Gale Fox', el: 'wind', sp: 'gale_fox', rarity: 'rare', m: { hp: 1, pow: 1.15, def: .95, agi: 1.3 }, desc: 'Said to carry messages for the mountain spirits.',
-      moves: [M('p_qbite', 'Quick Bite', 1, 0, 'enemy', { mult: 1.1, crit: .15, fx: 'bite' }), M('p_gust', 'Gust Tail', 8, 2, 'random', { hits: 2, mult: .75, fx: 'cyclone' }), M('p_swift', 'Swift Aura', 18, 5, 'allies', { buff: [['haste', 1, 3, 0.3]], fx: 'breeze' })] },
-    jade_tanuki: { name: 'Jade Tanuki', el: 'earth', sp: 'jade_tanuki', rarity: 'rare', m: { hp: 1.2, pow: 1, def: 1.15, agi: .9 }, gold: 0.15, desc: 'A lucky trickster. Your team finds 15% more gold.',
-      moves: [M('p_bop', 'Belly Bop', 1, 0, 'enemy', { mult: 1.0, st: [['stun', .1, 1]], fx: 'rock' }), M('p_leaf', 'Leaf Trick', 8, 4, 'allies', { buff: [['evade', 1, 3, 0.2]], fx: 'mist' }), M('p_lucky', 'Lucky Strike', 18, 3, 'enemy', { mult: 1.8, crit: .4, fx: 'claw' })] },
-    puddle_newt: { name: 'Puddle Newt', el: 'water', sp: 'puddle_newt', rarity: 'common', m: { hp: 1, pow: .9, def: 1, agi: 1 }, desc: 'Lives in rain barrels. Loves being splashed.',
-      moves: [M('p_spit', 'Spit', 1, 0, 'enemy', { mult: 1.0, st: [['slow', .2, 2]], fx: 'waterball' }), M('p_bubble', 'Bubble Shield', 8, 3, 'lowally', { shield: 0.15, fx: 'shield' }), M('p_soothe', 'Soothing Mist', 18, 4, 'allies', { heal: 0.12, fx: 'heal_rain' })] },
-    mist_crane: { name: 'Mist Crane', el: 'wind', sp: 'mist_crane', rarity: 'uncommon', m: { hp: .95, pow: 1, def: .95, agi: 1.15 }, desc: 'Dances at dawn on the marsh. Bringer of good omens.',
-      moves: [M('p_peck', 'Peck', 1, 0, 'enemy', { mult: 1.05, fx: 'claw' }), M('p_wing', 'Wing Gust', 8, 2, 'enemies', { mult: .7, fx: 'flamewave', fxel: 'wind' }), M('p_calm', 'Calm Dance', 18, 4, 'allies', { heal: 0.1, cleanse: true, fx: 'heal_rain' })] },
-    shock_eel: { name: 'Shock Eel', el: 'lightning', sp: 'shock_eel', rarity: 'uncommon', m: { hp: .95, pow: 1.15, def: .9, agi: 1.05 }, desc: 'Do not pet. Seriously.',
-      moves: [M('p_zap', 'Zap', 1, 0, 'enemy', { mult: 1.05, st: [['stun', .1, 1]], fx: 'spark' }), M('p_coil', 'Coil Shock', 8, 3, 'enemy', { mult: 1.3, st: [['stun', .4, 1]], fx: 'palm' }), M('p_dis', 'Discharge', 18, 3, 'enemies', { mult: .9, st: [['stun', .15, 1]], fx: 'static' })] },
-    echo_bat: { name: 'Echo Bat', el: 'wind', sp: 'echo_bat', rarity: 'common', m: { hp: .9, pow: 1.05, def: .9, agi: 1.2 }, desc: 'Hunts by singing. Its song can shatter glass.',
-      moves: [M('p_bite', 'Leech Bite', 1, 0, 'enemy', { mult: 1.0, drain: .3, fx: 'bite' }), M('p_screech', 'Sonic Screech', 8, 3, 'enemies', { mult: .6, st: [['slow', .5, 2]], fx: 'static', fxel: 'wind' }), M('p_dive', 'Vampiric Dive', 18, 3, 'enemy', { mult: 1.6, drain: .5, fx: 'claw' })] },
-    crystal_beetle: { name: 'Crystal Beetle', el: 'earth', sp: 'crystal_beetle', rarity: 'uncommon', m: { hp: 1.2, pow: .95, def: 1.3, agi: .8 }, desc: 'Grows a new gem on its shell every winter.',
-      moves: [M('p_horn', 'Horn Jab', 1, 0, 'enemy', { mult: 1.0, fx: 'rock' }), M('p_shell', 'Crystal Shell', 8, 4, 'allies', { shield: 0.12, fx: 'wall' }), M('p_shard', 'Shard Burst', 18, 3, 'enemies', { mult: .9, fx: 'rockslide' })] },
-    cinder_sala: { name: 'Cinder Salamander', el: 'fire', sp: 'cinder_sala', rarity: 'common', m: { hp: 1.05, pow: 1.1, def: 1, agi: .95 }, desc: 'Bathes in lava. Warm to hug, briefly.',
-      moves: [M('p_lick', 'Flame Lick', 1, 0, 'enemy', { mult: 1.0, st: [['burn', .2, 2]], fx: 'fireball' }), M('p_magma', 'Magma Spit', 8, 2, 'enemy', { mult: 1.3, st: [['burn', .6, 3]], fx: 'fireball' }), M('p_skin', 'Ember Skin', 18, 4, 'self', { shield: 0.3, self: [['power', 1, 3, 0.25]], fx: 'aura_fire' })] },
-    ash_hawk: { name: 'Ash Hawk', el: 'fire', sp: 'ash_hawk', rarity: 'uncommon', m: { hp: .9, pow: 1.2, def: .85, agi: 1.25 }, desc: 'Rides the volcano\'s heat high above the clouds.',
-      moves: [M('p_dive2', 'Dive', 1, 0, 'enemy', { mult: 1.15, fx: 'claw' }), M('p_feath', 'Ember Feathers', 8, 3, 'enemies', { mult: .7, st: [['burn', .3, 2]], fx: 'flamewave' }), M('p_eye', 'Sharp Eye', 18, 5, 'allies', { buff: [['critup', 1, 3, 0.2]], fx: 'charge' })] },
-    storm_lynx: { name: 'Storm Lynx', el: 'lightning', sp: 'storm_lynx', rarity: 'rare', m: { hp: 1.05, pow: 1.25, def: 1, agi: 1.25 }, desc: 'Appears only before thunderstorms. A rare, proud hunter.',
-      moves: [M('p_sclaw', 'Shock Claw', 1, 0, 'enemy', { mult: 1.15, st: [['stun', .1, 1]], fx: 'claw' }), M('p_tpounce', 'Thunder Pounce', 8, 3, 'enemy', { mult: 1.6, st: [['stun', .4, 1]], fx: 'palm' }), M('p_static', 'Static Aura', 18, 5, 'allies', { buff: [['haste', 1, 3, 0.25], ['critup', 1, 3, 0.15]], fx: 'charge' })] },
-    moon_hare: { name: 'Moon Hare', el: 'water', sp: 'moon_hare', rarity: 'epic', m: { hp: 1.15, pow: 1.2, def: 1.05, agi: 1.35 }, desc: 'A legend from bedtime stories: the hare that pounds the moon\'s rice cakes.',
-      moves: [M('p_hop', 'Moon Hop', 1, 0, 'enemy', { mult: 1.1, nodge: true, fx: 'claw' }), M('p_lunar', 'Lunar Heal', 8, 3, 'allies', { heal: 0.2, fx: 'heal_rain' }), M('p_crescent', 'Crescent Kick', 18, 3, 'enemy', { mult: 2.0, crit: .2, fx: 'bigslash' })] },
+    mossfrog: { name: 'Mossfrog', el: 'earth', sp: 'mossfrog', rarity: 'common', role: 'guardian', m: { hp: 1.2, pow: .85, def: 1.15, agi: .8 }, desc: 'A sleepy frog with a garden growing on its back.',
+      moves: [M('p_lash', 'Tongue Lash', 1, 0, 'enemy', { mult: 1.0, fx: 'bite' }), M('p_lily', 'Lily Guard', 6, 3, 'lowally', { shield: 0.18, fx: 'shield' }),
+        M('p_croak', 'Stubborn Croak', 14, 4, 'self', { self: [['taunt', 1, 2], ['guard', 1, 1]], fx: 'taunt', desc: 'Draws enemy attacks and halves the next hit.' }), M('p_moss', 'Moss Barrier', 24, 5, 'allies', { shield: 0.14, fx: 'wall' })] },
+    crystal_beetle: { name: 'Crystal Beetle', el: 'earth', sp: 'crystal_beetle', rarity: 'uncommon', role: 'guardian', m: { hp: 1.2, pow: .9, def: 1.3, agi: .8 }, desc: 'Grows a new gem on its shell every winter.',
+      moves: [M('p_horn', 'Horn Jab', 1, 0, 'enemy', { mult: 1.0, fx: 'rock' }), M('p_shell', 'Crystal Shell', 6, 4, 'allies', { shield: 0.12, fx: 'wall' }),
+        M('p_shard', 'Shard Burst', 14, 3, 'enemies', { mult: .8, st: [['weaken', .3, 2]], fx: 'rockslide' }), M('p_fort', 'Diamond Fortress', 24, 5, 'allies', { shield: 0.2, fx: 'wall' })] },
+    ember_kit: { name: 'Ember Kit', el: 'fire', sp: 'ember_kit', rarity: 'common', role: 'striker', m: { hp: .9, pow: 1.15, def: .9, agi: 1.1 }, desc: 'Its tail flickers like a candle when it purrs.',
+      moves: [M('p_scratch', 'Scratch', 1, 0, 'enemy', { mult: 1.0, fx: 'claw' }), M('p_pounce', 'Ember Pounce', 6, 2, 'enemy', { mult: 1.45, st: [['burn', .4, 3]], fx: 'fireball' }),
+        M('p_flare', 'Flare Dance', 14, 3, 'enemies', { mult: .8, st: [['burn', .3, 2]], fx: 'flamewave' }), M('p_blaze', 'Blaze Rush', 24, 3, 'enemy', { mult: 2.1, st: [['burn', .5, 3]], fx: 'firepunch', melee: true })] },
+    ash_hawk: { name: 'Ash Hawk', el: 'fire', sp: 'ash_hawk', rarity: 'uncommon', role: 'striker', m: { hp: .9, pow: 1.2, def: .85, agi: 1.25 }, desc: 'Rides the volcano\'s heat high above the clouds.',
+      moves: [M('p_dive2', 'Dive', 1, 0, 'enemy', { mult: 1.1, fx: 'claw' }), M('p_rake', 'Talon Rake', 6, 2, 'random', { hits: 2, mult: .8, crit: .15, fx: 'claw' }),
+        M('p_feath', 'Ember Feathers', 14, 3, 'enemies', { mult: .75, st: [['burn', .3, 2]], fx: 'flamewave' }), M('p_meteor', 'Meteor Dive', 24, 3, 'enemy', { mult: 2.2, crit: .25, fx: 'sunfall' })] },
+    shock_eel: { name: 'Shock Eel', el: 'lightning', sp: 'shock_eel', rarity: 'uncommon', role: 'disruptor', m: { hp: .95, pow: 1.1, def: .9, agi: 1.05 }, desc: 'Do not pet. Seriously.',
+      moves: [M('p_zap', 'Zap', 1, 0, 'enemy', { mult: 1.0, st: [['stun', .1, 1]], fx: 'spark' }), M('p_coil', 'Coil Shock', 6, 3, 'enemy', { mult: 1.2, st: [['stun', .45, 1]], fx: 'palm' }),
+        M('p_dis', 'Discharge', 14, 3, 'enemies', { mult: .7, st: [['stun', .2, 1]], fx: 'static' }), M('p_estorm', 'Eel Storm', 24, 4, 'random', { hits: 3, mult: .75, st: [['stun', .2, 1], ['slow', .3, 2]], fx: 'chain' })] },
+    storm_lynx: { name: 'Storm Lynx', el: 'lightning', sp: 'storm_lynx', rarity: 'rare', role: 'disruptor', m: { hp: 1.05, pow: 1.2, def: 1, agi: 1.25 }, desc: 'Appears only before thunderstorms. A rare, proud hunter.',
+      moves: [M('p_sclaw', 'Shock Claw', 1, 0, 'enemy', { mult: 1.1, st: [['stun', .1, 1]], fx: 'claw' }), M('p_tpounce', 'Thunder Pounce', 6, 3, 'enemy', { mult: 1.4, st: [['stun', .4, 1]], fx: 'palm' }),
+        M('p_roar', 'Paralyzing Roar', 14, 4, 'enemies', { mult: .5, st: [['stun', .3, 1], ['slow', .5, 2]], fx: 'thunder' }), M('p_fang', 'Storm Fang', 24, 3, 'enemy', { mult: 2.0, st: [['stun', .55, 1]], fx: 'judgment' })] },
+    puddle_newt: { name: 'Puddle Newt', el: 'water', sp: 'puddle_newt', rarity: 'common', role: 'healer', m: { hp: 1.05, pow: .85, def: 1, agi: 1 }, desc: 'Lives in rain barrels. Loves being splashed.',
+      moves: [M('p_spit', 'Spit', 1, 0, 'enemy', { mult: 1.0, st: [['slow', .2, 2]], fx: 'waterball' }), M('p_splash', 'Splash Heal', 6, 2, 'lowally', { heal: 0.2, fx: 'heal_one' }),
+        M('p_bubble', 'Bubble Shield', 14, 3, 'lowally', { shield: 0.15, fx: 'bubble' }), M('p_soothe', 'Soothing Mist', 24, 4, 'allies', { heal: 0.15, fx: 'heal_rain' })] },
+    mist_crane: { name: 'Mist Crane', el: 'wind', sp: 'mist_crane', rarity: 'uncommon', role: 'healer', m: { hp: .95, pow: .95, def: .95, agi: 1.15 }, desc: 'Dances at dawn on the marsh. Bringer of good omens.',
+      moves: [M('p_peck', 'Peck', 1, 0, 'enemy', { mult: 1.05, fx: 'claw' }), M('p_calm', 'Calm Dance', 6, 4, 'allies', { heal: 0.1, cleanse: true, fx: 'heal_rain' }),
+        M('p_hbreeze', 'Healing Breeze', 14, 5, 'allies', { buff: [['regen', 1, 3, 0.06]], fx: 'breeze' }), M('p_bless', 'Crane\'s Blessing', 24, 5, 'allies', { heal: 0.18, cleanse: true, fx: 'heal_rain' })] },
+    gale_fox: { name: 'Gale Fox', el: 'wind', sp: 'gale_fox', rarity: 'rare', role: 'booster', m: { hp: 1, pow: 1.1, def: .95, agi: 1.3 }, desc: 'Said to carry messages for the mountain spirits.',
+      moves: [M('p_qbite', 'Quick Bite', 1, 0, 'enemy', { mult: 1.1, crit: .15, fx: 'bite' }), M('p_swift', 'Swift Aura', 6, 5, 'allies', { buff: [['haste', 1, 3, 0.3]], fx: 'breeze' }),
+        M('p_gust', 'Gust Tail', 14, 2, 'random', { hits: 2, mult: .8, fx: 'cyclone' }), M('p_howl', 'Spirit Howl', 24, 5, 'allies', { buff: [['power', 1, 3, 0.25]], fx: 'howl' })] },
+    jade_tanuki: { name: 'Jade Tanuki', el: 'earth', sp: 'jade_tanuki', rarity: 'rare', role: 'booster', m: { hp: 1.2, pow: 1, def: 1.1, agi: .9 }, gold: 0.15, desc: 'A lucky trickster. Your team finds 15% more gold.',
+      moves: [M('p_bop', 'Belly Bop', 1, 0, 'enemy', { mult: 1.0, st: [['stun', .1, 1]], fx: 'rock' }), M('p_leaf', 'Leaf Trick', 6, 4, 'allies', { buff: [['evade', 1, 3, 0.2]], fx: 'mist' }),
+        M('p_lucky', 'Lucky Charm', 14, 5, 'allies', { buff: [['critup', 1, 3, 0.2]], fx: 'charge' }), M('p_lstrike', 'Lucky Strike', 24, 3, 'enemy', { mult: 1.9, crit: .4, fx: 'claw' })] },
+    cinder_sala: { name: 'Cinder Salamander', el: 'fire', sp: 'cinder_sala', rarity: 'common', role: 'hexer', m: { hp: 1.05, pow: 1.05, def: 1, agi: .95 }, desc: 'Bathes in lava. Warm to hug, briefly.',
+      moves: [M('p_lick', 'Flame Lick', 1, 0, 'enemy', { mult: 1.0, st: [['burn', .25, 2]], fx: 'fireball' }), M('p_magma', 'Magma Spit', 6, 2, 'enemy', { mult: 1.15, st: [['burn', .7, 3]], fx: 'fireball' }),
+        M('p_smolder', 'Smolder', 14, 3, 'enemies', { mult: .45, st: [['burn', .6, 3]], fx: 'flamewave' }), M('p_ash', 'Ash Cloud', 24, 4, 'enemies', { mult: .4, st: [['weaken', .6, 2], ['slow', .4, 2]], fx: 'ashcloud' })] },
+    echo_bat: { name: 'Echo Bat', el: 'wind', sp: 'echo_bat', rarity: 'common', role: 'hexer', m: { hp: .9, pow: 1.05, def: .9, agi: 1.2 }, desc: 'Hunts by singing. Its song can shatter glass.',
+      moves: [M('p_bite', 'Leech Bite', 1, 0, 'enemy', { mult: 1.0, drain: .3, fx: 'bite' }), M('p_screech', 'Sonic Screech', 6, 3, 'enemies', { mult: .55, st: [['slow', .5, 2]], fx: 'screech' }),
+        M('p_venom', 'Venom Fang', 14, 2, 'enemy', { mult: 1.1, st: [['poison', .7, 3]], fx: 'bite' }), M('p_vdive', 'Vampiric Dive', 24, 3, 'enemy', { mult: 1.6, drain: .5, fx: 'claw' })] },
+    moon_hare: { name: 'Moon Hare', el: 'water', sp: 'moon_hare', rarity: 'epic', role: 'mystic', m: { hp: 1.15, pow: 1.2, def: 1.05, agi: 1.35 }, desc: 'A legend from bedtime stories: the hare that pounds the moon\'s rice cakes.',
+      moves: [M('p_hop', 'Moon Hop', 1, 0, 'enemy', { mult: 1.1, nodge: true, fx: 'claw' }), M('p_lunar', 'Lunar Heal', 6, 3, 'allies', { heal: 0.2, fx: 'heal_rain' }),
+        M('p_crescent', 'Crescent Kick', 14, 3, 'enemy', { mult: 2.0, crit: .2, fx: 'bigslash' }), M('p_eclipse', 'Lunar Tide', 24, 5, 'enemies', { mult: 1.5, teamHeal: 0.1, fx: 'maelstrom' })] },
   };
 
   // ---------- enemy skills ----------
@@ -403,5 +426,5 @@ SB.data = (() => {
 
   const RANKS = [{ id: 'initiate', name: 'Initiate', lvl: 1 }, { id: 'adept', name: 'Adept', lvl: 40 }, { id: 'shadow', name: 'Shadow', lvl: 60 }, { id: 'master', name: 'Master', lvl: 80 }, { id: 'legend', name: 'Legend', lvl: 100 }];
 
-  return { LEVEL_CAP, xpNeeded, petXpNeeded, ELEMENTS, EL_ORDER, elMult, STATUS, JUTSU, jutsuPrice, TALENTS, ALLIES, PETS, ES, ENEMIES, WEAPONS, COSMETICS, ITEMS, REGIONS, MISSIONS, RANKS, HL };
+  return { LEVEL_CAP, xpNeeded, petXpNeeded, ELEMENTS, EL_ORDER, elMult, STATUS, JUTSU, jutsuPrice, TALENTS, ALLIES, PETS, PET_ROLES, ES, ENEMIES, WEAPONS, COSMETICS, ITEMS, REGIONS, MISSIONS, RANKS, HL };
 })();
