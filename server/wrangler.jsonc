@@ -1,0 +1,20 @@
+// Settings for Cloudflare's tool (Wrangler). Nothing secret lives here, so it's safe on GitHub.
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  // The server's name. It will live at https://sealbreaker-coop.<your-subdomain>.workers.dev
+  "name": "sealbreaker-coop",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  // Only the free *.workers.dev address. No custom domains, no routes: your own domains are never touched.
+  "workers_dev": true,
+  "preview_urls": false,
+  // Don't send Wrangler's usage statistics to Cloudflare.
+  "send_metrics": false,
+  // One "room" object per room code. The free plan needs the SQLite kind (we never store anything in it).
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  "vars": {
+    // Web pages allowed to connect: the real game, and the copy on this computer while testing.
+    "ALLOWED_ORIGINS": "https://muhdsyahirk.github.io,http://127.0.0.1:5173,http://localhost:5173,http://127.0.0.1:4173"
+  }
+}

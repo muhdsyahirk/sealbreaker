@@ -1,37 +1,18 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sealbreaker</title>
-<meta name="claude:search" content="Sealbreaker is an original pixel-art ninja RPG played in the browser. Create your own ninja, learn elemental jutsu, tame wild pets, fight turn-based battles with two allies and take rank exams while uncovering who is breaking the seal on a legendary beast. It looks like a 16-bit console RPG with chiptune music, in the spirit of Flash-era ninja RPGs.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/game.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sealbreaker</title>
+  <meta name="claude:search" content="Sealbreaker is an original anime-style ninja RPG played in the browser. Create your own ninja, learn elemental jutsu, tame wild pets, fight turn-based battles with two allies and take rank exams while uncovering who is breaking the seal on a legendary beast. Painted backgrounds, glowing jutsu effects and chiptune music, in the spirit of Flash-era ninja RPGs.">
+  <style>
+    html,body{margin:0;height:100%;background:#05060f}
+    #boot{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#ffe39a;font:900 italic 44px 'Trebuchet MS',system-ui,sans-serif;letter-spacing:3px;z-index:99;background:#05060f}
+    #boot small{font:600 15px system-ui,sans-serif;color:#9aa3d8;letter-spacing:2px}
+  </style>
 </head>
 <body>
-<div id="game">
-  <canvas id="cv" width="480" height="270"></canvas>
-  <div id="ui"></div>
-  <div id="floaters"></div>
-  <div id="dialog"></div>
-  <div id="modal"></div>
-  <div id="toast"></div>
-  <div id="fade"></div>
-  <div id="boot"><div class="boot-title">SEALBREAKER</div><div class="boot-sub">Loading…</div></div>
-</div>
-<script src="js/core.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/sprites.js"></script>
-<script src="js/backgrounds.js"></script>
-<script src="js/data.js"></script>
-<script src="js/state.js"></script>
-<script src="js/battle.js"></script>
-<script src="js/story.js"></script>
-<script src="js/screens.js"></script>
-<script src="js/net.js"></script>
-<script src="js/coop.js"></script>
-<script src="js/main.js"></script>
+  <div id="boot">SEALBREAKER<small>Loading…</small></div>
+  <script type="module" src="/src/client/main.ts"></script>
 </body>
 </html>

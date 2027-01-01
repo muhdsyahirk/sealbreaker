@@ -2,9 +2,14 @@
 
 # Design notes from planning the game
 DESIGN.md
+COOP-GUIDE.md
 
 # Testing tools (auto-play bot, sprite and background viewers)
 dev/
+gallery.html
+pose-lab.html
+fx-lab.html
+battle-test.html
 
 # Claude Code's settings for this project
 .claude/
@@ -15,3 +20,12 @@ Thumbs.db
 desktop.ini
 .vscode/
 *.log
+
+# Build tools: installed inside this folder only, never uploaded
+node_modules/
+.npm-cache/
+.npmrc
+dist/
+
+# Cloudflare tool: local test data and logs
+.wrangler/

@@ -1,12 +1,12 @@
 # SEALBREAKER
 
-**Chapter 1: The Breaking Seal.** A turn-based, pixel-art ninja RPG you play in your browser.
+**The Breaking Seal, Chapters 1–2.** A turn-based ninja RPG with Flash-era anime art, played in your browser.
 
 ### [▶ Play it here](https://muhdsyahirk.github.io/sealbreaker/)
 
 ![Sealbreaker title screen](screenshots/title.jpg)
 
-Every sprite, background, song and sound effect is drawn or synthesized in code. The game has no image or audio files and needs no install, no account and no money. It's free to play from start to finish.
+Every character, background, song and sound effect is drawn or synthesized in code. The game has no image or audio files, loads nothing from other websites, and needs no install, no account and no money. It's free to play from start to finish.
 
 ---
 
@@ -14,7 +14,7 @@ Every sprite, background, song and sound effect is drawn or synthesized in code.
 
 Something sleeps beneath the Moonwell Shrine. Every year, the seal that holds it grows a little weaker. Lately, masked strangers have been spotted in the hills around the village.
 
-You're a fresh academy student with two elements, a sensei, a rival and a lot to prove. Train, form a squad, tame wild creatures and climb your way to the **Adept Exam**. Along the way, find out who is breaking the seal, and why.
+You're a fresh academy student with two elements, a sensei, a rival and a lot to prove. Train, form a squad, tame wild creatures and climb your way through the **Adept Exam** and, beyond the frozen peaks, the **Shadow Exam**. Along the way, find out who is breaking the seal, and why.
 
 |                                                                 |                                                         |
 | :-------------------------------------------------------------: | :-----------------------------------------------------: |
@@ -24,15 +24,15 @@ You're a fresh academy student with two elements, a sensei, a rival and a lot to
 ## Features
 
 - **Turn-based battles**: agility decides who moves next. Manage chakra, cooldowns and status effects like burn, stun and poison.
-- **Five elements** with weaknesses: 🌊 Water › 🔥 Fire › 🌪️ Wind › 🪨 Earth › ⚡ Lightning › 🌊 Water. Pick **two** at the start and earn a **third** at the Adept Exam.
-- **35 elemental jutsu**, 7 per element, learned at the Academy as you level up. Each has its own animation, and every element's ultimate gets a full-screen cut-in.
+- **Five elements** with weaknesses: 🌊 Water › 🔥 Fire › 🌪️ Wind › 🪨 Earth › ⚡ Lightning › 🌊 Water. Pick **two** at the start and earn another at each rank exam. Each element plays its own way: Fire burns one foe down, Lightning strikes them all, Water heals, Wind dodges, Earth defends.
+- **50 elemental jutsu**, 10 per element, learned at the Academy as you level up. Each has its own animation, and every element's ultimate gets a full-screen cut-in.
 - **A squad of four**: you, two ally ninjas and your pet. Allies and pet each fight on their own, or you can switch either one to manual control.
-- **13 creatures to tame**, each with a battle role: Striker, Guardian, Healer, Disruptor, Booster, Hexer or Mystic. Weaken one, then throw a Spirit Charm. Some are rare, and one only shows up at night, by your real clock.
-- **Secret talents**: hidden powers with their own exclusive jutsu. You won't find them by accident.
-- **Exams and badges**: a three-part Adept Exam caps off Chapter 1 at level 40.
-- **Your ninja, your look**: a full character creator, 23 weapons (each adds damage) and 39 cosmetic outfits, back items and accessories.
-- **Things to do between story missions**: 4 regions with repeatable missions, patrols for taming, and an optional boss in each.
-- **Co-op with a friend**: team up online for missions, patrols, region bosses and 4 co-op raid bosses with exclusive gear. No server needed.
+- **17 creatures to tame**, each with a battle role: Striker, Guardian, Healer, Disruptor, Booster, Hexer or Mystic. Weaken one, then throw a Spirit Charm. Some are rare, and one only shows up at night, by your real clock.
+- **Secret talents**: four hidden powers, each with a passive and two **Secret Arts**, the strongest moves in the game, with their own cinematic cut-ins. You won't find them by accident.
+- **Exams and badges**: the Adept Exam at level 40 and the Shadow Exam at level 60, each in several parts.
+- **Your ninja, your look**: a full character creator, 35 weapons (each adds damage) and 50 cosmetic outfits, back items and accessories.
+- **Things to do between story missions**: 6 regions with repeatable missions, patrols for taming, and an optional boss in each.
+- **Co-op**: squads of up to 6 friends for missions, patrols, region bosses and raid bosses with exclusive gear.
 - **Auto battle** and **1× / 2× / 3× speed** for grinding.
 
 ## How to play
@@ -54,30 +54,18 @@ Everything works with the mouse. In battle you can also use the keyboard:
 
 ## Co-op
 
-Play free-play battles with one friend. Story missions and exams stay solo.
+Up to **6 friends** fight together, each with their own ninja and pet.
 
-1. **Host:** in the village, press **👥 Co-op → Host a room**. You get a 5-character room code like `KZ7Q2`. Send it to your friend.
-2. **Friend:** press **👥 Co-op → Join**, type the code, and wait a few seconds. You'll land in the host's lobby.
-3. **Host:** go to the World Map. Missions, patrols, region bosses and raids are now co-op. Your friend jumps in automatically.
+1. One player opens **Co-op → Create room** in the village and shares the 5-letter code.
+2. Everyone else picks **Co-op → Join** and types the code.
+3. The host opens the **World Map** and picks a mission, patrol, region boss or one of the 4 **raid bosses**. The whole squad jumps in.
 
-How it works in battle:
+- Turns go **one player at a time**, with a 30-second timer, so the squad can plan. Each pet acts right after its owner.
+- Everyone gets their **own rewards**, plus a 10% co-op bonus. Whoever throws the charm keeps a tamed pet.
+- If your connection drops or the page reloads, you get your seat back: press **Rejoin squad** on the title screen. While you're away, the computer plays your turns.
+- Battles run on a small server, so co-op works on any network, and nobody can cheat by editing their browser.
 
-- **Your squad:** both ninjas, the host's first ally and both pets. Enemies get tougher to match.
-- **The host's world:** missions use the host's regions and enemy levels.
-- **Rewards:** each player gets full XP, gold and their own loot rolls in their own save, plus a **10% co-op bonus**.
-- **Taming:** whoever lands the charm gets the pet, using their own charms.
-- **Turn timer:** each turn has 60 seconds, then the AI plays it.
-- **Emotes:** Nice!, Heal me!, Go for the boss! and GG.
-- **Dropouts:** if someone drops out, the AI plays their ninja. They reconnect automatically, or can rejoin with the same code.
-- **Raids:** each region has one. It unlocks once the **host** beats that region's boss, and it drops exclusive legendary weapons and outfits.
-
-**Under the hood:** the two browsers connect directly with WebRTC, and the connection is encrypted. A free public WebTorrent tracker only helps them find each other at the start. After that, no game data goes through it. The host's game runs the battle and checks every move the friend sends. Like most online games, each player can see the other's IP address.
-
-**If you can't connect:**
-
-- Make sure you're both on the GitHub Pages version and have refreshed it recently (Ctrl+F5). Both players need the same version.
-- Some strict networks (school, work, some mobile data) block direct connections. Try another network.
-- Co-op doesn't work in the claude.ai preview copy.
+Story missions and exams stay solo.
 
 ## Saving
 
@@ -88,39 +76,52 @@ The game **autosaves in your browser**. Each browser and device keeps its own sa
 
 ## Run it on your own computer
 
-There's nothing to build. Any simple web server will do. With Python installed, run this from the project folder:
+You need [Node.js](https://nodejs.org) (version 20 or newer). From the project folder:
 
 ```
-python -m http.server 8000
+npm install
+npm run dev
 ```
 
-Then open <http://localhost:8000> in your browser.
+Then open <http://127.0.0.1:5173>. Other commands:
+
+| Command         | What it does                                          |
+| --------------- | ----------------------------------------------------- |
+| `npm test`      | Runs the automatic tests (battles, saves, old saves)   |
+| `npm run build` | Checks the code and builds the game into `dist/`       |
+| `npm run server:dev` | Runs the co-op server on this computer, for testing (port 8787) |
 
 ## Project layout
 
+The game is written in TypeScript. [Vite](https://vite.dev) turns it into the plain files a browser runs.
+
 ```
-index.html          the page that loads everything
-css/game.css        menus, dialogue boxes and battle UI
-js/core.js          game loop, scenes, timers, pop-ups
-js/audio.js         chiptune music and sound effects (Web Audio)
-js/sprites.js       characters, creatures and icons, drawn pixel by pixel
-js/backgrounds.js   village, regions and battle backdrops
-js/data.js          jutsu, enemies, pets, weapons, regions and missions
-js/state.js         saving, loading, levels and stats
-js/battle.js        the battle system
-js/net.js           peer-to-peer connection for co-op (WebRTC + room codes)
-js/coop.js          co-op lobby, the friend's battle view, rewards and reconnecting
-js/story.js         dialogue engine and the Chapter 1 story
-js/screens.js       title, character creator, village, menus and world map
-js/main.js          starts the game
-screenshots/        images for this README
+index.html              the page that loads everything
+src/shared/             game rules, the same in every browser and on the co-op server
+  data.ts               jutsu, enemies, pets, weapons, regions and missions
+  battle/               the battle system, rewards and squad setup
+  save.ts               saving, loading, save codes and upgrading old saves
+  progress.ts           levels, stats, learning jutsu and taming
+src/client/             everything you see and hear
+  gfx/                  characters, creatures, backgrounds and effects, drawn in code
+  battle/               the battle screen and its animations
+  story/                the dialogue engine and the story chapters
+  screens/              title, character creator, village, menus and world map
+  core/                 game loop, pop-ups, music and sound effects
+  coop/                 co-op rooms: connecting, the lobby and squad battles
+server/                 the co-op server (a Cloudflare Worker): rooms, turns and rewards
+tests/                  automatic tests, including real saves from the first version
+legacy/                 the first version of the game, kept for reference
+screenshots/            images for this README
 ```
 
 ## Roadmap
 
 - [x] **Chapter 1**: Lv 1–40 · The Adept Exam
 - [x] **Co-op**: team up with a friend, peer to peer, for missions and raid bosses
-- [ ] **Chapter 2**: Lv 41–60 · The next exam
+- [x] **Rebuild**: anime-style art, TypeScript, old saves still work
+- [x] **6-player co-op**: squads, turn timer, raid bosses (going online soon)
+- [x] **Chapter 2**: Lv 41–60 · The Shadow Exam
 - [ ] **Chapter 3**: Lv 61–80
 - [ ] **Chapter 4**: Lv 81–100 · A legendary summon
 - [ ] Phone-friendly version
@@ -128,5 +129,5 @@ screenshots/        images for this README
 ## Credits
 
 - Made with [Claude](https://claude.ai) as a love letter to the Flash-era browser ninja RPGs of the early 2010s.
-- Fonts: [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans) and [DotGothic16](https://fonts.google.com/specimen/DotGothic16) from Google Fonts (SIL Open Font License).
+- Fonts: the ones already on your device, so nothing is downloaded from other websites.
 - All characters, story, art and music are made by me and Claude.
